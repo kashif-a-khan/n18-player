@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 1,
-  "updatedAt": "2026-12-12T08:46:15+00:00",
+  "rev": 2,
+  "updatedAt": "2026-12-12T08:48:18+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -33,7 +33,7 @@
           "type": "lband",
           "demoCreatives": true,
           "startAfterS": 8,
-          "durationS": 15,
+          "durationS": 10,
           "repeatEveryS": 60,
           "maxRepeats": null,
           "lband": {
@@ -106,7 +106,7 @@
         },
         "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
         "band": {
-          "type": "lband",
+          "type": "none",
           "demoCreatives": true,
           "startAfterS": 8,
           "durationS": 15,
@@ -162,8 +162,8 @@
         "prebid": {
           "enabled": false,
           "timeoutMs": 1000,
-          "pre": true,
-          "mid": true,
+          "pre": false,
+          "mid": false,
           "post": false,
           "minDuration": 5,
           "maxDuration": 30,
