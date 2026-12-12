@@ -83,7 +83,7 @@
      "pip": true
     },
     "prebid": {
-     "enabled": true,
+     "enabled": false,
      "timeoutMs": 1000,
      "pre": true,
      "mid": true,
@@ -205,8 +205,8 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 9,
-   "updatedAt": "2026-12-12T09:35:29+00:00",
+   "rev": 10,
+   "updatedAt": "2026-12-12T12:09:57+00:00",
    "updatedBy": "kashif-a-khan"
   }
  },
@@ -1490,6 +1490,20 @@
   }
  ],
  "changes": [
+  {
+   "action": "edit",
+   "by": "kashif-a-khan",
+   "site": "moneycontrol",
+   "siteName": "Moneycontrol",
+   "fields": [
+    {
+     "path": "desktop.prebid.enabled",
+     "from": "true",
+     "to": "false"
+    }
+   ],
+   "at": "2026-12-12T12:09:57+00:00"
+  },
   {
    "action": "publish",
    "by": "kashif-a-khan",
