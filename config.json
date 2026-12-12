@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 2,
-  "updatedAt": "2026-12-12T08:48:18+00:00",
+  "rev": 3,
+  "updatedAt": "2026-12-12T09:26:57+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -84,7 +84,7 @@
           "pip": true
         },
         "prebid": {
-          "enabled": false,
+          "enabled": true,
           "timeoutMs": 1000,
           "pre": true,
           "mid": true,
