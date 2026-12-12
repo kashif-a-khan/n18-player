@@ -32,7 +32,7 @@
      "type": "lband",
      "demoCreatives": true,
      "startAfterS": 8,
-     "durationS": 15,
+     "durationS": 10,
      "repeatEveryS": 60,
      "maxRepeats": null,
      "lband": {
@@ -209,8 +209,8 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 1,
-   "updatedAt": "2026-12-12T08:46:15+00:00",
+   "rev": 2,
+   "updatedAt": "2026-12-12T08:46:55+00:00",
    "updatedBy": "kashif-a-khan"
   }
  },
@@ -645,7 +645,22 @@
    }
   }
  ],
- "changes": [],
+ "changes": [
+  {
+   "action": "edit",
+   "by": "kashif-a-khan",
+   "site": "moneycontrol",
+   "siteName": "Moneycontrol",
+   "fields": [
+    {
+     "path": "desktop.band.durationS",
+     "from": "15",
+     "to": "10"
+    }
+   ],
+   "at": "2026-12-12T08:46:55+00:00"
+  }
+ ],
  "playerVersions": [
   {
    "n": 1,
