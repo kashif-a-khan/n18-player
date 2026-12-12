@@ -1,0 +1,660 @@
+{
+ "version": 1,
+ "sites": {
+  "moneycontrol": {
+   "id": "moneycontrol",
+   "key": "moneycontrol",
+   "name": "Moneycontrol",
+   "enabled": true,
+   "domains": [
+    "moneycontrol.com"
+   ],
+   "contentVideos": [
+    "https://media-moneycontrol.akamaized.net/1234562/manifest.m3u8",
+    "https://media-moneycontrol.akamaized.net/1234563/manifest.m3u8",
+    "https://media-moneycontrol.akamaized.net/1234564/manifest.m3u8",
+    "https://media-moneycontrol.akamaized.net/1234565/manifest.m3u8",
+    "https://media-moneycontrol.akamaized.net/1234566/manifest.m3u8"
+   ],
+   "keywords": "stock market, investing, finance, crude oil price, gold price, rupees, sensex, bse, share market",
+   "desktop": {
+    "enabled": true,
+    "sticky": {
+     "enabled": false,
+     "vertical": "bottom",
+     "horizontal": "right",
+     "offsetX": 12,
+     "offsetY": 12,
+     "scale": 0.5
+    },
+    "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
+    "band": {
+     "type": "lband",
+     "demoCreatives": true,
+     "startAfterS": 8,
+     "durationS": 15,
+     "repeatEveryS": 60,
+     "maxRepeats": null,
+     "lband": {
+      "scale": 0.75,
+      "sideAdUnit": "/1039154/Inhouse_LBand_Side",
+      "sideSize": [
+       128,
+       288
+      ],
+      "bottomAdUnit": "/1039154/Inhouse_LBand_Bottom",
+      "bottomSize": [
+       384,
+       72
+      ]
+     },
+     "aston": {
+      "heightPct": 20,
+      "adUnit": "",
+      "size": [
+       512,
+       58
+      ]
+     }
+    },
+    "preroll": {
+     "tags": [
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_1&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_2&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_3&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+     ]
+    },
+    "midroll": {
+     "enabled": false,
+     "firstAfterS": 60,
+     "repeatEveryS": 120,
+     "maxRepeats": null,
+     "tags": [
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_4&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_5&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_6&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+     ]
+    },
+    "postroll": {
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "controls": {
+     "fullscreen": true,
+     "pip": true
+    },
+    "prebid": {
+     "enabled": false,
+     "timeoutMs": 1000,
+     "pre": true,
+     "mid": true,
+     "post": false,
+     "minDuration": 5,
+     "maxDuration": 30,
+     "bidders": ""
+    }
+   },
+   "mobile": {
+    "enabled": true,
+    "sticky": {
+     "enabled": false,
+     "vertical": "top",
+     "horizontal": "center",
+     "offsetX": 12,
+     "offsetY": 50,
+     "scale": 1
+    },
+    "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
+    "band": {
+     "type": "lband",
+     "demoCreatives": true,
+     "startAfterS": 8,
+     "durationS": 15,
+     "repeatEveryS": 60,
+     "maxRepeats": null,
+     "lband": {
+      "scale": 0.75,
+      "sideAdUnit": "/1039154/Inhouse_LBand_Side",
+      "sideSize": [
+       85,
+       190
+      ],
+      "bottomAdUnit": "/1039154/Inhouse_LBand_Bottom",
+      "bottomSize": [
+       255,
+       48
+      ]
+     },
+     "aston": {
+      "heightPct": 20,
+      "adUnit": "",
+      "size": [
+       340,
+       38
+      ]
+     }
+    },
+    "preroll": {
+     "tags": [
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_1&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_2&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_3&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+     ]
+    },
+    "midroll": {
+     "enabled": false,
+     "firstAfterS": 60,
+     "repeatEveryS": 120,
+     "maxRepeats": null,
+     "tags": [
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_4&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_5&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+      "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_6&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+     ]
+    },
+    "postroll": {
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "controls": {
+     "fullscreen": true,
+     "pip": true
+    },
+    "prebid": {
+     "enabled": false,
+     "timeoutMs": 1000,
+     "pre": true,
+     "mid": true,
+     "post": false,
+     "minDuration": 5,
+     "maxDuration": 30,
+     "bidders": ""
+    }
+   },
+   "keyValues": [
+    {
+     "key": "category",
+     "value": "finance"
+    },
+    {
+     "key": "section",
+     "value": "markets"
+    },
+    {
+     "key": "content",
+     "value": "stocks"
+    },
+    {
+     "key": "format",
+     "value": "video"
+    },
+    {
+     "key": "lang",
+     "value": "en"
+    },
+    {
+     "key": "plcmt",
+     "value": "sticky"
+    }
+   ],
+   "prebidLib": {
+    "scriptUrl": "",
+    "global": "pbjs",
+    "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
+    "granularity": "dense"
+   },
+   "rev": 1,
+   "updatedAt": "2026-12-12T08:46:15+00:00",
+   "updatedBy": "kashif-a-khan"
+  }
+ },
+ "settings": {},
+ "published": {
+  "rev": 1,
+  "at": "2026-12-12T08:46:15+00:00",
+  "by": "kashif-a-khan",
+  "note": "Starting settings",
+  "config": {
+   "version": 1,
+   "rev": 1,
+   "updatedAt": "2026-12-12T08:46:15+00:00",
+   "sites": [
+    {
+     "id": "moneycontrol",
+     "name": "Moneycontrol",
+     "enabled": true,
+     "domains": [
+      "moneycontrol.com"
+     ],
+     "contentVideos": [
+      "https://media-moneycontrol.akamaized.net/1234562/manifest.m3u8",
+      "https://media-moneycontrol.akamaized.net/1234563/manifest.m3u8",
+      "https://media-moneycontrol.akamaized.net/1234564/manifest.m3u8",
+      "https://media-moneycontrol.akamaized.net/1234565/manifest.m3u8",
+      "https://media-moneycontrol.akamaized.net/1234566/manifest.m3u8"
+     ],
+     "keywords": "stock market, investing, finance, crude oil price, gold price, rupees, sensex, bse, share market",
+     "desktop": {
+      "enabled": true,
+      "sticky": {
+       "enabled": false,
+       "vertical": "bottom",
+       "horizontal": "right",
+       "offsetX": 12,
+       "offsetY": 12,
+       "scale": 0.5
+      },
+      "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
+      "band": {
+       "type": "lband",
+       "demoCreatives": true,
+       "startAfterS": 8,
+       "durationS": 15,
+       "repeatEveryS": 60,
+       "maxRepeats": null,
+       "lband": {
+        "scale": 0.75,
+        "sideAdUnit": "/1039154/Inhouse_LBand_Side",
+        "sideSize": [
+         128,
+         288
+        ],
+        "bottomAdUnit": "/1039154/Inhouse_LBand_Bottom",
+        "bottomSize": [
+         384,
+         72
+        ]
+       },
+       "aston": {
+        "heightPct": 20,
+        "adUnit": "",
+        "size": [
+         512,
+         58
+        ]
+       }
+      },
+      "preroll": {
+       "tags": [
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_1&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_2&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_3&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+       ]
+      },
+      "midroll": {
+       "enabled": false,
+       "firstAfterS": 60,
+       "repeatEveryS": 120,
+       "maxRepeats": null,
+       "tags": [
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_4&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_5&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_6&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+       ]
+      },
+      "postroll": {
+       "tags": []
+      },
+      "controls": {
+       "fullscreen": true,
+       "pip": true
+      },
+      "prebid": {
+       "enabled": false,
+       "timeoutMs": 1000,
+       "pre": true,
+       "mid": true,
+       "post": false,
+       "minDuration": 5,
+       "maxDuration": 30,
+       "bids": []
+      }
+     },
+     "mobile": {
+      "enabled": true,
+      "sticky": {
+       "enabled": false,
+       "vertical": "top",
+       "horizontal": "center",
+       "offsetX": 12,
+       "offsetY": 50,
+       "scale": 1
+      },
+      "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
+      "band": {
+       "type": "lband",
+       "demoCreatives": true,
+       "startAfterS": 8,
+       "durationS": 15,
+       "repeatEveryS": 60,
+       "maxRepeats": null,
+       "lband": {
+        "scale": 0.75,
+        "sideAdUnit": "/1039154/Inhouse_LBand_Side",
+        "sideSize": [
+         85,
+         190
+        ],
+        "bottomAdUnit": "/1039154/Inhouse_LBand_Bottom",
+        "bottomSize": [
+         255,
+         48
+        ]
+       },
+       "aston": {
+        "heightPct": 20,
+        "adUnit": "",
+        "size": [
+         340,
+         38
+        ]
+       }
+      },
+      "preroll": {
+       "tags": [
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_1&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_2&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_3&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+       ]
+      },
+      "midroll": {
+       "enabled": false,
+       "firstAfterS": 60,
+       "repeatEveryS": 120,
+       "maxRepeats": null,
+       "tags": [
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_4&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_5&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+        "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_6&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+       ]
+      },
+      "postroll": {
+       "tags": []
+      },
+      "controls": {
+       "fullscreen": true,
+       "pip": true
+      },
+      "prebid": {
+       "enabled": false,
+       "timeoutMs": 1000,
+       "pre": true,
+       "mid": true,
+       "post": false,
+       "minDuration": 5,
+       "maxDuration": 30,
+       "bids": []
+      }
+     },
+     "keyValues": [
+      {
+       "key": "category",
+       "value": "finance"
+      },
+      {
+       "key": "section",
+       "value": "markets"
+      },
+      {
+       "key": "content",
+       "value": "stocks"
+      },
+      {
+       "key": "format",
+       "value": "video"
+      },
+      {
+       "key": "lang",
+       "value": "en"
+      },
+      {
+       "key": "plcmt",
+       "value": "sticky"
+      }
+     ],
+     "prebidLib": {
+      "scriptUrl": "",
+      "global": "pbjs",
+      "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
+      "granularity": "dense"
+     },
+     "custParams": "category=finance&section=markets&content=stocks&format=video&lang=en&plcmt=sticky"
+    }
+   ]
+  }
+ },
+ "revisions": [
+  {
+   "rev": 1,
+   "at": "2026-12-12T08:46:15+00:00",
+   "by": "kashif-a-khan",
+   "note": "Starting settings",
+   "config": {
+    "version": 1,
+    "rev": 1,
+    "updatedAt": "2026-12-12T08:46:15+00:00",
+    "sites": [
+     {
+      "id": "moneycontrol",
+      "name": "Moneycontrol",
+      "enabled": true,
+      "domains": [
+       "moneycontrol.com"
+      ],
+      "contentVideos": [
+       "https://media-moneycontrol.akamaized.net/1234562/manifest.m3u8",
+       "https://media-moneycontrol.akamaized.net/1234563/manifest.m3u8",
+       "https://media-moneycontrol.akamaized.net/1234564/manifest.m3u8",
+       "https://media-moneycontrol.akamaized.net/1234565/manifest.m3u8",
+       "https://media-moneycontrol.akamaized.net/1234566/manifest.m3u8"
+      ],
+      "keywords": "stock market, investing, finance, crude oil price, gold price, rupees, sensex, bse, share market",
+      "desktop": {
+       "enabled": true,
+       "sticky": {
+        "enabled": false,
+        "vertical": "bottom",
+        "horizontal": "right",
+        "offsetX": 12,
+        "offsetY": 12,
+        "scale": 0.5
+       },
+       "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
+       "band": {
+        "type": "lband",
+        "demoCreatives": true,
+        "startAfterS": 8,
+        "durationS": 15,
+        "repeatEveryS": 60,
+        "maxRepeats": null,
+        "lband": {
+         "scale": 0.75,
+         "sideAdUnit": "/1039154/Inhouse_LBand_Side",
+         "sideSize": [
+          128,
+          288
+         ],
+         "bottomAdUnit": "/1039154/Inhouse_LBand_Bottom",
+         "bottomSize": [
+          384,
+          72
+         ]
+        },
+        "aston": {
+         "heightPct": 20,
+         "adUnit": "",
+         "size": [
+          512,
+          58
+         ]
+        }
+       },
+       "preroll": {
+        "tags": [
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_1&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_2&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_3&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+        ]
+       },
+       "midroll": {
+        "enabled": false,
+        "firstAfterS": 60,
+        "repeatEveryS": 120,
+        "maxRepeats": null,
+        "tags": [
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_4&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_5&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_6&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+        ]
+       },
+       "postroll": {
+        "tags": []
+       },
+       "controls": {
+        "fullscreen": true,
+        "pip": true
+       },
+       "prebid": {
+        "enabled": false,
+        "timeoutMs": 1000,
+        "pre": true,
+        "mid": true,
+        "post": false,
+        "minDuration": 5,
+        "maxDuration": 30,
+        "bids": []
+       }
+      },
+      "mobile": {
+       "enabled": true,
+       "sticky": {
+        "enabled": false,
+        "vertical": "top",
+        "horizontal": "center",
+        "offsetX": 12,
+        "offsetY": 50,
+        "scale": 1
+       },
+       "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
+       "band": {
+        "type": "lband",
+        "demoCreatives": true,
+        "startAfterS": 8,
+        "durationS": 15,
+        "repeatEveryS": 60,
+        "maxRepeats": null,
+        "lband": {
+         "scale": 0.75,
+         "sideAdUnit": "/1039154/Inhouse_LBand_Side",
+         "sideSize": [
+          85,
+          190
+         ],
+         "bottomAdUnit": "/1039154/Inhouse_LBand_Bottom",
+         "bottomSize": [
+          255,
+          48
+         ]
+        },
+        "aston": {
+         "heightPct": 20,
+         "adUnit": "",
+         "size": [
+          340,
+          38
+         ]
+        }
+       },
+       "preroll": {
+        "tags": [
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_1&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_2&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_3&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=preroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+        ]
+       },
+       "midroll": {
+        "enabled": false,
+        "firstAfterS": 60,
+        "repeatEveryS": 120,
+        "maxRepeats": null,
+        "tags": [
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_4&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_5&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000",
+         "https://pubads.g.doubleclick.net/gampad/ads?iu=/1039154/Inhouse_Video_1_6&tfcd=0&npa=0&sz=400x300%7C640x360%7C640x480%7C800x450%7C300x250%7C1x1%7C635x357%7C444x250%7C419x236%7C333x250&gdfp_req=1&unviewed_position_start=1&output=xml_vast4&max_redirects=3&env=instream&vpos=midroll&impl=s&plcmt=2&vad_type=linear&ad_type=audio_video&vpw=640&vph=360&min_ad_duration=5000&max_ad_duration=60000"
+        ]
+       },
+       "postroll": {
+        "tags": []
+       },
+       "controls": {
+        "fullscreen": true,
+        "pip": true
+       },
+       "prebid": {
+        "enabled": false,
+        "timeoutMs": 1000,
+        "pre": true,
+        "mid": true,
+        "post": false,
+        "minDuration": 5,
+        "maxDuration": 30,
+        "bids": []
+       }
+      },
+      "keyValues": [
+       {
+        "key": "category",
+        "value": "finance"
+       },
+       {
+        "key": "section",
+        "value": "markets"
+       },
+       {
+        "key": "content",
+        "value": "stocks"
+       },
+       {
+        "key": "format",
+        "value": "video"
+       },
+       {
+        "key": "lang",
+        "value": "en"
+       },
+       {
+        "key": "plcmt",
+        "value": "sticky"
+       }
+      ],
+      "prebidLib": {
+       "scriptUrl": "",
+       "global": "pbjs",
+       "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
+       "granularity": "dense"
+      },
+      "custParams": "category=finance&section=markets&content=stocks&format=video&lang=en&plcmt=sticky"
+     }
+    ]
+   }
+  }
+ ],
+ "changes": [],
+ "playerVersions": [
+  {
+   "n": 1,
+   "at": "2026-12-12T08:46:15+00:00",
+   "by": "kashif-a-khan",
+   "note": "As installed",
+   "size": 63685,
+   "hash": "8652ff496d4cec3e24bc2aca3821239482a1c79f",
+   "tag": "player-v1"
+  }
+ ]
+}
