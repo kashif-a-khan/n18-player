@@ -10,11 +10,7 @@
     "moneycontrol.com"
    ],
    "contentVideos": [
-    "https://media-moneycontrol.akamaized.net/1234562/manifest.m3u8",
-    "https://media-moneycontrol.akamaized.net/1234563/manifest.m3u8",
-    "https://media-moneycontrol.akamaized.net/1234564/manifest.m3u8",
-    "https://media-moneycontrol.akamaized.net/1234565/manifest.m3u8",
-    "https://media-moneycontrol.akamaized.net/1234566/manifest.m3u8"
+    "https://livestream.moneycontrol.com/hls/live/20002895/mclives11122026/master.m3u8"
    ],
    "keywords": "stock market, investing, finance, crude oil price, gold price, rupees, sensex, bse, share market",
    "desktop": {
@@ -209,8 +205,8 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 8,
-   "updatedAt": "2026-12-12T09:35:19+00:00",
+   "rev": 9,
+   "updatedAt": "2026-12-12T09:35:29+00:00",
    "updatedBy": "kashif-a-khan"
   }
  },
@@ -1288,6 +1284,20 @@
   }
  ],
  "changes": [
+  {
+   "action": "edit",
+   "by": "kashif-a-khan",
+   "site": "moneycontrol",
+   "siteName": "Moneycontrol",
+   "fields": [
+    {
+     "path": "contentVideos",
+     "from": "https://media-moneycontrol.akamaized.net/1234562/manifest.m3u8, https://media-moneycontrol.akamaized.net/1234563/manifest.m3u8, https://media-moneycontrol.akamaized.net/1234564/manifest.m3u8, https://media-moneycontrol.akamaized.net/1234565/manifest.m3u8, https://media-moneycontrol.akamaized.net/1234566/manifest.m3u8",
+     "to": "https://livestream.moneycontrol.com/hls/live/20002895/mclives11122026/master.m3u8"
+    }
+   ],
+   "at": "2026-12-12T09:35:29+00:00"
+  },
   {
    "action": "publish",
    "by": "kashif-a-khan",
