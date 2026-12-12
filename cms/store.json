@@ -169,7 +169,7 @@
     "prebid": {
      "enabled": false,
      "timeoutMs": 1000,
-     "pre": true,
+     "pre": false,
      "mid": true,
      "post": false,
      "minDuration": 5,
@@ -209,8 +209,8 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 3,
-   "updatedAt": "2026-12-12T08:47:36+00:00",
+   "rev": 4,
+   "updatedAt": "2026-12-12T08:47:46+00:00",
    "updatedBy": "kashif-a-khan"
   }
  },
@@ -661,9 +661,14 @@
      "path": "mobile.band.type",
      "from": "lband",
      "to": "none"
+    },
+    {
+     "path": "mobile.prebid.pre",
+     "from": "true",
+     "to": "false"
     }
    ],
-   "at": "2026-12-12T08:47:36+00:00"
+   "at": "2026-12-12T08:47:46+00:00"
   }
  ],
  "playerVersions": [
