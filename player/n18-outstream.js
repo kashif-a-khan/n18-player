@@ -291,7 +291,7 @@
       #mc-lb-bottom { right: 0; bottom: 0; width: ${LB_MAIN_PCT}%; height: ${LB_BAND_PCT}%; transform: translateY(100%); }
       #mc-outstream-player.mc-lband-on #mc-stage { transform: scale(${LBAND_SCALE}); }
       #mc-outstream-player.mc-lband-on .mc-lb { transform: none; opacity: 1; pointer-events: auto; }
-      #mc-outstream-player.mc-lband-on #mc-ctrls { bottom: calc(${LB_BAND_PCT}% + 10px); }
+      #mc-outstream-player.mc-lband-on #mc-ctrls { bottom: calc(${LB_BAND_PCT}% + 10px); left: calc(${LB_BAND_PCT}% + 10px); }
       #mc-outstream-player.mc-lband-on #mc-close { left: calc(${LB_BAND_PCT}% + ${BTN_LEFT_MARGIN + 10}px) !important; }
       #mc-outstream-player.mc-lband-on #mc-playpause-overlay { left: ${LB_BAND_PCT + LB_MAIN_PCT / 2}%; top: ${LB_MAIN_PCT / 2}%; }
 
@@ -301,7 +301,7 @@
       #mc-outstream-player.mc-aston-on #mc-ctrls { bottom: calc(${ASTON_PCT}% + 10px); }
       #mc-outstream-player.mc-aston-on #mc-playpause-overlay { top: ${(100 - ASTON_PCT) / 2}%; }
 
-      #mc-ctrls { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 2000; transition: bottom ${BAND_TRANSITION_MS}ms ${EASE}; }
+      #mc-ctrls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 2000; transition: bottom ${BAND_TRANSITION_MS}ms ${EASE}, left ${BAND_TRANSITION_MS}ms ${EASE}; }   /* bottom-left: the ad's Skip button sits bottom-right */
       #mc-ctrls .mc-btn { width: ${BTN_SIZE}px; height: ${BTN_SIZE}px; display: none; }
       #mc-ctrls .mc-btn.mc-show { display: flex; }
       #mc-outstream-player[data-ad-playing="true"] #mc-pip, #mc-outstream-player.mc-ended #mc-pip { display: none; }
