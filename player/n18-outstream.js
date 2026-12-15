@@ -50,14 +50,23 @@
       sticky: { enabled: false, vertical: m ? "top" : "bottom", horizontal: m ? "center" : "right", offsetX: 12, offsetY: m ? 50 : 12, scale: m ? 1 : 0.5 },
       thumbnail: "",
       band: {
-        type: "none",               // "none" | "lband" | "aston"
+        type: "none",               // "none" | "lband" (left + bottom) | "jband" (right + bottom) | "aston"
         demoCreatives: true,
+        alwaysOn: false,            // true: stays on after it first shows (no duration / repeats)
         startAfterS: 8,
         durationS: 15,
         repeatEveryS: 60,           // 0 = show once
         maxRepeats: null,           // null = unlimited, 0 = no repeats
-        lband: { scale: 0.75, sideAdUnit: "", sideSize: m ? [85, 190] : [128, 288], bottomAdUnit: "", bottomSize: m ? [255, 48] : [384, 72] },
-        aston: { heightPct: 20, adUnit: "", size: m ? [340, 38] : [512, 58] }
+        // L / J band: mode "split" = side + bottom creatives; "single" = one creative the size of the player, behind the shrunk video
+        lband: { scale: 0.75, mode: "split", sideAdUnit: "", sideSize: m ? [85, 190] : [128, 288], bottomAdUnit: "", bottomSize: m ? [255, 48] : [384, 72],
+                 // fullDesign: the creative's real size - requested from GAM and scaled onto the player;
+                 // full1x1: also request 1x1, for creatives booked as 1x1 with "Allow creative size to differ"
+                 fullAdUnit: "", fullDesign: [670, 376], full1x1: true,
+                 fullscreenOnly: false,       // true: L / J band only while the player is full screen
+                 astonWhenSmall: false },     // with fullscreenOnly: show the Aston band when the player is not full screen
+        // size: the creative's real size (mWeb standard 360x50); it is scaled to the player's width
+        // position: "below" = a strip just below the player (pushes the article down), "over" = over the bottom of the video
+        aston: { heightPct: m ? 25 : 20, adUnit: "", size: m ? [360, 50] : [512, 58], position: "below" }
       },
       preroll: { tags: [] },
       midroll: { enabled: false, firstAfterS: 60, repeatEveryS: 120, maxRepeats: null, tags: [] },
@@ -158,16 +167,33 @@
     };
     const slotW = (isMobile && sizeAttr("data-mobile-width")) || sizeAttr("data-width");
     const slotH = (isMobile && sizeAttr("data-mobile-height")) || sizeAttr("data-height");
-    const WIDTH = Math.max(200, slotW || num(C.width, isMobile ? 340 : 512));
-    const HEIGHT = Math.max(112, slotH || num(C.height, isMobile ? 190 : 288));
+    // size: from the CMS when it is set to control the size (overrides the embed code), otherwise from the embed code
+    const cmsSize = C.sizeFrom === "cms" && Array.isArray(C.playerSize) && num(C.playerSize[0], 0) > 0 && num(C.playerSize[1], 0) > 0 ? C.playerSize : null;
+    const WIDTH = Math.max(200, cmsSize ? num(cmsSize[0], 0) : (slotW || num(C.width, isMobile ? 340 : 512)));
+    const HEIGHT = Math.max(112, cmsSize ? num(cmsSize[1], 0) : (slotH || num(C.height, isMobile ? 190 : 288)));
+    if (cmsSize) log("size from the CMS: " + WIDTH + "x" + HEIGHT + " (embed code numbers ignored)");
     const BTN_SIZE = isMobile ? 40 : 50;
     const BTN_LEFT_MARGIN = isMobile ? 5 : 0;
 
-    const CONTENT_VIDEOS = cleanList(site.contentVideos);
+    // Video source: "live" plays the live feed (content videos are its backups); otherwise a random content video
+    const LIVE_URL = site.contentMode === "live" ? String(site.liveUrl || "").trim() : "";
+    const LIVE_MODE = !!LIVE_URL;
+
+    // analytics settings (site level)
+    const GA = Object.assign({ enabled: false, mode: "gtag", measurementId: "", prefix: "n18_", labelDesktop: "", labelMobile: "", progressStep: 5, progressMax: 120, progressNaming: "param" }, isObj(site.analytics) ? site.analytics : {});
+    GA.events = isObj(GA.events) ? GA.events : {};
+    const GA_ON = GA.enabled === true, GA_ID = String(GA.measurementId || "").trim();
+    const GA_LABEL = String((DEVICE === "mobile" ? GA.labelMobile : GA.labelDesktop) || "").trim();   // event_label: separate for desktop and mobile web
+    const GA_STEP = Math.max(1, Math.round(num(GA.progressStep, 5))), GA_MAX = Math.max(0, Math.round(num(GA.progressMax, 120)));
+    const PLAYER_VERSION = String((window.N18_PLAYER_CONFIG && window.N18_PLAYER_CONFIG.player) || "");
+    let gaReady = false, gaStarted = false, gaEnded = false, gaPaused = null, gaAdPause = false, gaLastT = null, gaWatched = 0, gaNext = GA_STEP;
+    const CONTENT_VIDEOS = LIVE_MODE ? [LIVE_URL].concat(cleanList(site.contentVideos).filter(u => u !== LIVE_URL)) : cleanList(site.contentVideos);
     if (!CONTENT_VIDEOS.length) { warn(site.name + ": no content videos configured"); return; }
+    const LIVE_BEHIND_S = 12;   // further than this behind the live edge (or paused) -> "Go live" button
+    const LIVE_PROBE_MS = Math.max(5000, num(window.__N18_LIVE_PROBE_MS, 30000));   // while on a backup: how often to check the live feed
 
     const PREROLL_WATERFALL = cleanList(C.preroll && C.preroll.tags).slice(0, 3);
-    const POSTROLL_WATERFALL = cleanList(C.postroll && C.postroll.tags).slice(0, 3);
+    const POSTROLL_WATERFALL = C.postroll && C.postroll.enabled === false ? [] : cleanList(C.postroll && C.postroll.tags).slice(0, 3);   // off = no postroll
     const CTRL = C.controls || {};
     const MID = C.midroll || {};
     const MIDROLL_WATERFALL = MID.enabled ? cleanList(MID.tags).slice(0, 3) : [];
@@ -176,18 +202,28 @@
     const MID_MAX_BREAKS = MID_REPEAT_MS > 0 ? (MID.maxRepeats === null || MID.maxRepeats === "" || MID.maxRepeats === undefined ? Infinity : 1 + Math.max(0, num(MID.maxRepeats, 0))) : 1;
 
     const B = C.band || {};
-    const BAND_TYPE = ["lband", "aston"].includes(B.type) ? B.type : "none";
+    const BAND_TYPE = ["lband", "jband", "aston"].includes(B.type) ? B.type : "none";
+    const IS_LJ = BAND_TYPE === "lband" || BAND_TYPE === "jband";
+    const JBAND = BAND_TYPE === "jband";            // mirror of the L-band: band on the right, video top-left
     const BAND_FIRST_MS = Math.max(0, num(B.startAfterS, 8)) * 1000;
     const BAND_DURATION_MS = Math.max(1, num(B.durationS, 15)) * 1000;
     const BAND_REPEAT_MS = Math.max(0, num(B.repeatEveryS, 60)) * 1000;
     const BAND_MAX_SHOWS = BAND_REPEAT_MS > 0 ? (B.maxRepeats === null || B.maxRepeats === "" || B.maxRepeats === undefined ? Infinity : 1 + Math.max(0, num(B.maxRepeats, 0))) : 1;
     const BAND_DEMO = B.demoCreatives !== false;
+    const BAND_ALWAYS = B.alwaysOn === true;        // stays on after it first shows (steps aside only during ad breaks)
+    const BAND_RETRY_MS = 30000, BAND_ALWAYS_TRIES = 3;   // always-on band with no fill: try again, a few times
     const LB = B.lband || {};
     const LBAND_SCALE = Math.min(0.9, Math.max(0.5, num(LB.scale, 0.75)));
     const LB_MAIN_PCT = Math.round(LBAND_SCALE * 1000) / 10;
     const LB_BAND_PCT = Math.round((1 - LBAND_SCALE) * 1000) / 10;
+    const LB_SINGLE = IS_LJ && LB.mode === "single";   // one L / J shaped creative instead of two
+    const SIDE = JBAND ? "right" : "left", OTHER_SIDE = JBAND ? "left" : "right";
     const AS = B.aston || {};
     const ASTON_PCT = Math.min(40, Math.max(10, num(AS.heightPct, 20)));
+    const LJ_FS_ONLY = IS_LJ && LB.fullscreenOnly === true;            // L / J band only while the player is full screen
+    const ASTON_WHEN_SMALL = LJ_FS_ONLY && LB.astonWhenSmall === true;   // ...and the Aston band when it isn't
+    const HAS_ASTON = BAND_TYPE === "aston" || ASTON_WHEN_SMALL;
+    const ASTON_BELOW = HAS_ASTON && AS.position !== "over";            // default: a strip just below the player
     const BAND_TRANSITION_MS = 600;
     const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
@@ -231,7 +267,7 @@
     const hbBusy = { pre: false, mid: false, post: false };
     let hbLast = null;                                          // last result, for N18Player.state()
 
-    let contentIndex = Math.floor(Math.random() * CONTENT_VIDEOS.length);
+    let contentIndex = LIVE_MODE ? 0 : Math.floor(Math.random() * CONTENT_VIDEOS.length);
     let contentSrc = CONTENT_VIDEOS[contentIndex];
     let contentFailures = 0;
 
@@ -248,6 +284,7 @@
     const container = doc.createElement("div");
     container.id = "mc-outstream-player";
     container.className = "n18-player n18-" + DEVICE;
+    const MARGIN_BOTTOM = isMobile ? 20 : 15;
     container.style.cssText = `width:${WIDTH}px;height:${HEIGHT}px;max-width:100%;background:#000;margin:${isMobile ? "15px auto 20px auto" : "15px auto"};position:relative;z-index:88888;`;
 
     const placeholder = doc.createElement("div");
@@ -275,8 +312,8 @@
       #mc-outstream-player:not([data-ad-playing="true"]):hover #mc-playpause-overlay { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
 
       #mc-stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
-        transform-origin: top right; transform: scale(1); transition: transform ${BAND_TRANSITION_MS}ms ${EASE}; will-change: transform; }
-      #mc-band { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1500; pointer-events: none; }
+        transform-origin: top ${OTHER_SIDE}; transform: scale(1); transition: transform ${BAND_TRANSITION_MS}ms ${EASE}; will-change: transform; }
+      #mc-band, #mc-band-top { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1500; pointer-events: none; }
       .mc-band-panel { position: absolute; overflow: hidden; background: #0b1a33; display: flex; align-items: center; justify-content: center;
         opacity: 0; pointer-events: none; transition: transform ${BAND_TRANSITION_MS}ms ${EASE}, opacity ${BAND_TRANSITION_MS}ms ${EASE}; }
       .mc-band-panel a { display: block; width: 100%; height: 100%; }
@@ -286,23 +323,50 @@
       .mc-band-label { position: absolute; top: 4px; left: 4px; font: 600 9px/1 Arial, sans-serif; letter-spacing: .04em; color: #fff;
         background: rgba(0,0,0,.55); padding: 2px 4px; border-radius: 3px; pointer-events: none; z-index: 2; }
 
-      /* L-band */
-      #mc-lb-side { top: 0; left: 0; width: ${LB_BAND_PCT}%; height: 100%; transform: translateX(-100%); }
-      #mc-lb-bottom { right: 0; bottom: 0; width: ${LB_MAIN_PCT}%; height: ${LB_BAND_PCT}%; transform: translateY(100%); }
+      /* L-band (side panel on the left) / J-band (side panel on the right): the video shrinks into the opposite top corner */
+      #mc-lb-side { top: 0; ${SIDE}: 0; width: ${LB_BAND_PCT}%; height: 100%; transform: translateX(${JBAND ? "" : "-"}100%); }
+      #mc-lb-bottom { ${OTHER_SIDE}: 0; bottom: 0; width: ${LB_MAIN_PCT}%; height: ${LB_BAND_PCT}%; transform: translateY(100%); }
+      /* single creative: one full-size panel BEHIND the video; the shrinking video reveals its L / J shaped part */
+      #mc-lb-full { top: 0; left: 0; width: 100%; height: 100%; transform: none; }
+      /* the creative (e.g. 670x376) keeps its own size and is scaled onto the player, pinned to the band's corner */
+      #mc-lb-full .mc-band-gpt { position: absolute; bottom: 0; ${SIDE}: 0; display: block; transform-origin: bottom ${SIDE}; }
+      #mc-lb-full .mc-band-gpt iframe { display: block; }
+      ${LB_SINGLE ? `#mc-band { z-index: 0; }` : ""}
       #mc-outstream-player.mc-lband-on #mc-stage { transform: scale(${LBAND_SCALE}); }
       #mc-outstream-player.mc-lband-on .mc-lb { transform: none; opacity: 1; pointer-events: auto; }
-      #mc-outstream-player.mc-lband-on #mc-ctrls { bottom: calc(${LB_BAND_PCT}% + 10px); left: calc(${LB_BAND_PCT}% + 10px); }
-      #mc-outstream-player.mc-lband-on #mc-close { left: calc(${LB_BAND_PCT}% + ${BTN_LEFT_MARGIN + 10}px) !important; }
-      #mc-outstream-player.mc-lband-on #mc-playpause-overlay { left: ${LB_BAND_PCT + LB_MAIN_PCT / 2}%; top: ${LB_MAIN_PCT / 2}%; }
+      #mc-outstream-player.mc-lband-on #mc-ctrls { bottom: calc(${LB_BAND_PCT}% + 10px); ${JBAND ? "" : `left: calc(${LB_BAND_PCT}% + 10px);`} }
+      ${JBAND ? "" : `#mc-outstream-player.mc-lband-on #mc-close { left: calc(${LB_BAND_PCT}% + ${BTN_LEFT_MARGIN + 10}px) !important; }`}
+      ${JBAND ? `#mc-outstream-player.mc-lband-on #mc-live { right: calc(${LB_BAND_PCT}% + 10px); }` : ""}
+      #mc-outstream-player.mc-lband-on #mc-playpause-overlay { left: ${(JBAND ? 0 : LB_BAND_PCT) + LB_MAIN_PCT / 2}%; top: ${LB_MAIN_PCT / 2}%; }
+      ${LB_SINGLE ? `#mc-lb-full .mc-band-label { ${JBAND ? "left: auto; right: 4px;" : ""} }` : ""}
 
       /* Aston band: lower-third strip that slides up over the video */
       #mc-aston { left: 0; bottom: 0; width: 100%; height: ${ASTON_PCT}%; transform: translateY(100%); }
       #mc-outstream-player.mc-aston-on #mc-aston { transform: none; opacity: 1; pointer-events: auto; }
       #mc-outstream-player.mc-aston-on #mc-ctrls { bottom: calc(${ASTON_PCT}% + 10px); }
       #mc-outstream-player.mc-aston-on #mc-playpause-overlay { top: ${(100 - ASTON_PCT) / 2}%; }
+      /* Aston band below the player: its own block under the player, opening by pushing the article down */
+      #mc-aston-below { position: relative; width: ${WIDTH}px; max-width: 100%; height: 0; overflow: hidden;
+        margin: -${MARGIN_BOTTOM}px auto ${MARGIN_BOTTOM}px auto; border-radius: 0 0 10px 10px; background: #0b1a33;
+        transition: height ${BAND_TRANSITION_MS}ms ${EASE}; }
+      #mc-aston-below #mc-aston { top: 0; bottom: auto; height: 100%; transform: translateY(-100%); }
+      #mc-aston-below.mc-on { height: ${Math.round(HEIGHT * ASTON_PCT / 100)}px; }
+      #mc-aston-below.mc-on #mc-aston { transform: none; opacity: 1; pointer-events: auto; }
+      #mc-aston-below.mc-band-instant, #mc-aston-below.mc-band-instant #mc-aston { transition: none !important; }
+      #mc-outstream-player.mc-aston-below-on { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
       #mc-ctrls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 2000; transition: bottom ${BAND_TRANSITION_MS}ms ${EASE}, left ${BAND_TRANSITION_MS}ms ${EASE}; }   /* bottom-left: the ad's Skip button sits bottom-right */
       #mc-ctrls .mc-btn { width: ${BTN_SIZE}px; height: ${BTN_SIZE}px; display: none; }
+      #mc-live { position: absolute; top: 10px; right: 10px; z-index: 2000; display: none; align-items: center; gap: 6px;
+        height: ${isMobile ? 26 : 30}px; padding: 0 ${isMobile ? 9 : 12}px; border: 0; border-radius: 999px; background: rgba(0,0,0,.6);
+        color: #fff; font: 600 ${isMobile ? 11 : 12}px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: .04em; cursor: default; }
+      #mc-live i { width: 8px; height: 8px; border-radius: 50%; background: #ff2d2d; box-shadow: 0 0 0 0 rgba(255,45,45,.6); animation: mc-live-pulse 2s infinite; }
+      #mc-live.mc-behind { cursor: pointer; background: rgba(0,0,0,.75); }
+      #mc-live.mc-behind i { background: #9aa0a6; box-shadow: none; animation: none; }
+      #mc-live.mc-behind:hover, #mc-live.mc-behind:focus-visible { background: #c4161c; outline: none; }
+      #mc-live.mc-behind:hover i, #mc-live.mc-behind:focus-visible i { background: #fff; }
+      @keyframes mc-live-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,45,45,.6); } 70% { box-shadow: 0 0 0 6px rgba(255,45,45,0); } 100% { box-shadow: 0 0 0 0 rgba(255,45,45,0); } }
+      @media (prefers-reduced-motion: reduce) { #mc-live i { animation: none; } }
       #mc-ctrls .mc-btn.mc-show { display: flex; }
       #mc-outstream-player[data-ad-playing="true"] #mc-pip, #mc-outstream-player.mc-ended #mc-pip { display: none; }
       #mc-outstream-player.mc-fs { border-radius: 0; background: #000; }
@@ -322,8 +386,11 @@
         <video id="mc-video" playsinline muted style="width:100%;height:100%;background:transparent;opacity:0;border-radius:8px;display:block;"></video>
       </div>
       <div id="mc-band" aria-hidden="true">
-        ${BAND_TYPE === "lband" ? `<div id="mc-lb-side" class="mc-band-panel mc-lb"><span class="mc-band-label">Ad</span></div><div id="mc-lb-bottom" class="mc-band-panel mc-lb"></div>` : ""}
-        ${BAND_TYPE === "aston" ? `<div id="mc-aston" class="mc-band-panel"><span class="mc-band-label">Ad</span></div>` : ""}
+        ${IS_LJ && LB_SINGLE ? `<div id="mc-lb-full" class="mc-band-panel mc-lb"><span class="mc-band-label">Ad</span></div>` : ""}
+        ${IS_LJ && !LB_SINGLE ? `<div id="mc-lb-side" class="mc-band-panel mc-lb"><span class="mc-band-label">Ad</span></div><div id="mc-lb-bottom" class="mc-band-panel mc-lb"></div>` : ""}
+      </div>
+      <div id="mc-band-top">
+        ${HAS_ASTON && !ASTON_BELOW ? `<div id="mc-aston" class="mc-band-panel"><span class="mc-band-label">Ad</span></div>` : ""}
       </div>
       <div id="mc-ad-layer" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:1000;"></div>
       <button id="mc-playpause-overlay" aria-label="Play / Pause">
@@ -337,6 +404,7 @@
         <button id="mc-fs" class="mc-btn" type="button" aria-label="Full screen" title="Full screen"></button>
         <button id="mc-mute" class="mc-btn" type="button" aria-label="Toggle mute" title="Sound on / off"></button>
       </div>
+      <button id="mc-live" type="button" aria-live="polite"><i></i><span>LIVE</span></button>
     `;
 
     function escAttr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -379,6 +447,13 @@
     }
     if (!inject()) { styles.remove(); return; }
     container.after(placeholder);
+    // Aston band below the player lives outside the player box (which clips), right under it
+    const belowWrap = ASTON_BELOW ? doc.createElement("div") : null;
+    if (belowWrap) {
+      belowWrap.id = "mc-aston-below"; belowWrap.setAttribute("aria-hidden", "true");
+      belowWrap.innerHTML = `<div id="mc-aston" class="mc-band-panel"><span class="mc-band-label">Ad</span></div>`;
+      placeholder.after(belowWrap);
+    }
 
     const video = container.querySelector("#mc-video");
     const adLayer = container.querySelector("#mc-ad-layer");
@@ -531,6 +606,7 @@
       if (adPlaying) return;
       contentFailures++;
       warn("content video failed: " + why + " (" + contentSrc + ")");
+      if (LIVE_MODE && contentIndex === 0) startLiveWatch();   // live feed down: play a backup, keep checking the live feed
       if (contentFailures >= CONTENT_VIDEOS.length) { warn("all content videos failed to load - check the URLs / CORS in the CMS"); return; }
       contentIndex = (contentIndex + 1) % CONTENT_VIDEOS.length;
       contentSrc = CONTENT_VIDEOS[contentIndex];
@@ -538,6 +614,42 @@
       loadContentVideo();
       if (!isPreroll) resumeContent();
     }
+    // ---- live feed recovery: while a backup plays, check the live feed and switch back when it answers
+    let liveWatch = null, liveProbing = false;
+    function startLiveWatch() {
+      if (liveWatch || !LIVE_MODE) return;
+      log("live feed down - checking it every " + Math.round(LIVE_PROBE_MS / 1000) + " s while a backup plays");
+      liveWatch = setInterval(probeLive, LIVE_PROBE_MS);
+    }
+    function stopLiveWatch() { if (liveWatch) { clearInterval(liveWatch); liveWatch = null; } }
+    function probeLive() {
+      if (playerKilled) { stopLiveWatch(); return; }
+      if (contentIndex === 0 && contentFailures < CONTENT_VIDEOS.length) { stopLiveWatch(); return; }   // already back on live
+      if (liveProbing || adPlaying || isPreroll || midrollPlaying || postrollPlaying || !window.fetch) return;   // never in the middle of an ad
+      liveProbing = true;
+      fetch(LIVE_URL + (LIVE_URL.indexOf("?") < 0 ? "?" : "&") + "_n18=" + Date.now(), { mode: "cors", cache: "no-store", credentials: "omit" })
+        .then(r => r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)))
+        .then(txt => {
+          if (!/#EXTM3U/.test(txt)) throw new Error("not a playlist");
+          if (adPlaying || isPreroll || midrollPlaying || postrollPlaying || playerKilled) return;   // an ad started meanwhile: next check
+          backToLiveFeed();
+        })
+        .catch(e => log("live feed still down (" + (e && e.message || e) + ")"))
+        .then(() => { liveProbing = false; });
+    }
+    function backToLiveFeed() {
+      stopLiveWatch();
+      log("live feed is back - switching from the backup");
+      contentIndex = 0; contentSrc = LIVE_URL; contentFailures = 0;
+      if (contentEnded) {          // the backup video had finished: leave the end screen
+        contentEnded = false;
+        container.classList.remove("mc-ended");
+        ppOverlay.setAttribute("aria-label", "Play / Pause");
+      }
+      loadContentVideo();
+      resumeContent();             // does nothing if the viewer paused or the player is out of view
+    }
+
     function diagnoseUrl(url) {
       if (!window.fetch) return;
       fetch(url, { mode: "cors", cache: "no-store" })
@@ -714,16 +826,52 @@
       resumeContent();
     }
 
+    // ---------------------------------------------------------------- live streams
+    function seekableEnd() { try { const r = video.seekable; return r && r.length ? r.end(r.length - 1) : null; } catch (e) { return null; } }
+    function liveInfo() {          // { live, edge }: is the content a live stream, and where is "now"
+      const h = hlsInstance;
+      if (h) {
+        const lvl = h.levels && h.levels[h.currentLevel >= 0 ? h.currentLevel : 0];
+        const live = !!(lvl && lvl.details && lvl.details.live);
+        return { live, edge: live ? (h.liveSyncPosition || seekableEnd()) : null };
+      }
+      if (video.duration === Infinity) return { live: true, edge: seekableEnd() };   // Safari / iOS native HLS
+      return { live: false, edge: null };
+    }
+    function goLive() {
+      if (adPlaying || playerKilled) return;
+      const L = liveInfo();
+      if (!L.live) return;
+      userPaused = false;
+      if (L.edge) video.currentTime = L.edge;
+      log("back to live");
+      video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+      updateLive();
+    }
+    function updateLive() {
+      if (!liveBtn) return;
+      const L = liveInfo();
+      const hide = !L.live || adPlaying || isPreroll || midrollPlaying || postrollPlaying || contentEnded || playerKilled;
+      if (hide) { liveBtn.style.display = "none"; return; }
+      const behind = video.paused || (L.edge != null && L.edge - video.currentTime > LIVE_BEHIND_S);
+      liveBtn.style.display = "flex";
+      if (behind !== liveBtn.classList.contains("mc-behind") || !liveBtn.dataset.set) {
+        liveBtn.dataset.set = "1";
+        liveBtn.classList.toggle("mc-behind", behind);
+        liveBtn.querySelector("span").textContent = behind ? "GO LIVE" : "LIVE";
+        liveBtn.setAttribute("aria-label", behind ? "Go back to the live broadcast" : "Watching live");
+        liveBtn.title = behind ? "Go back to live" : "You are watching live";
+        liveBtn.tabIndex = behind ? 0 : -1;
+      }
+    }
+
     function resumeContent() {
       if (playerKilled || userPaused || contentEnded || (!viewable && !inPip()) || (doc.hidden && !inPip())) return;
       if (thumbnail) thumbnail.style.display = "none";
       video.style.opacity = 1;
       try {   // live streams only: after an ad, jump back to the live edge
-        const h = hlsInstance;
-        const lvl = h && h.levels && h.levels[h.currentLevel >= 0 ? h.currentLevel : 0];
-        const isLive = !!(lvl && lvl.details && lvl.details.live);
-        const edge = isLive && h.liveSyncPosition;
-        if (edge && video.currentTime < edge - 10) { video.currentTime = edge; log("jumped to live edge"); }
+        const L = liveInfo();
+        if (L.live && L.edge && video.currentTime < L.edge - 10) { video.currentTime = L.edge; log("jumped to live edge"); }
       } catch (e) {}
       const p = video.play();
       if (p && p.catch) p.catch(() => { video.muted = true; video.play().catch(() => {}); });
@@ -737,6 +885,7 @@
         const ctx = e.getUserRequestContext && e.getUserRequestContext();
         if (ctx && ctx.id !== adReqId) return;
         log("ad load error", e.getError && String(e.getError()));
+        track("adError", "ad_error", adParams(ctx ? ctx.kind : currentKind(), null, { ad_error: errText(e), ad_stage: "request" }));
         tryNextVast(ctx ? ctx.kind : currentKind());
       });
       adc.initialize();
@@ -762,11 +911,17 @@
       mgr.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, err => {
         if (adsManager !== mgr) return;
         log("ad playback error", err.getError && String(err.getError()));
+        track("adError", "ad_error", adParams(kind, null, { ad_error: errText(err), ad_stage: "playback" }));
         tryNextVast(kind);
       });
-      mgr.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => { if (adsManager === mgr) video.pause(); });
-      mgr.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
+      mgr.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => { if (adsManager === mgr){ gaAdPause = true; video.pause(); } });
+      mgr.addEventListener(google.ima.AdEvent.Type.LOADED, e => { if (adsManager === mgr) track("adLoad", "ad_load", adParams(kind, e)); });
+      mgr.addEventListener(google.ima.AdEvent.Type.SKIPPED, e => { if (adsManager === mgr) track("adSkip", "ad_skip", adParams(kind, e)); });
+      mgr.addEventListener(google.ima.AdEvent.Type.COMPLETE, e => { if (adsManager === mgr) track("adComplete", "ad_complete", adParams(kind, e)); });
+      mgr.addEventListener(google.ima.AdEvent.Type.STARTED, e => {
         if (adsManager !== mgr) return;
+        gaAdPause = true;
+        track("adStart", "ad_start", adParams(kind, e));
         clearAdTimer();
         adStarted = true; adPlaying = true;
         setBandVisual(false, true);
@@ -788,6 +943,76 @@
       requestAnimationFrame(() => {
         ensureIMAReady().then(initIMA).catch(() => { warn("IMA SDK failed to load - content only"); midrollEnabled = false; endAdBreak("IMA SDK failed to load"); });
       });
+    }
+
+    // ---------------------------------------------------------------- analytics (GA4 via gtag.js, or Google Tag Manager's dataLayer)
+    // Content: video_play, video_pause / video_resume (with the reason), video_progress every N seconds of real
+    // watching (up to a limit), video_complete. Ads: ad_load, ad_start, ad_skip, ad_complete, ad_error.
+    function track(key, name, params) {
+      if (!GA_ON || GA.events[key] === false) return;
+      try {
+        gaInit();
+        const p = Object.assign(GA_LABEL ? { event_label: GA_LABEL } : {}, { n18_site: site.id, n18_device: DEVICE, video_mode: LIVE_MODE ? "live" : "content", player_version: PLAYER_VERSION }, params || {});
+        const ev = String(GA.prefix || "") + name;
+        if (GA.mode === "datalayer") window.dataLayer.push(Object.assign({ event: ev }, p));
+        else { if (GA_ID) p.send_to = GA_ID; window.gtag("event", ev, p); }
+        log("GA event", ev, p);
+      } catch (e) { warn("analytics failed", e); }
+    }
+    function gaInit() {
+      if (gaReady) return; gaReady = true;
+      window.dataLayer = window.dataLayer || [];
+      if (GA.mode === "datalayer") return;
+      if (typeof window.gtag !== "function") {   // the page has no gtag.js: add it (needs a measurement ID)
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        if (GA_ID) {
+          const sc = doc.createElement("script"); sc.async = true;
+          sc.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA_ID);
+          doc.head.appendChild(sc);
+          window.gtag("js", new Date());
+        }
+      }
+      if (GA_ID) window.gtag("config", GA_ID, { send_page_view: false });
+    }
+    function videoParams() {
+      return { video_url: String(contentSrc || "").slice(0, 300), video_time: Math.round(video.currentTime || 0), video_watched: Math.round(gaWatched) };
+    }
+    function adParams(kind, e, extra) {
+      const p = { ad_break: KIND_NAME[kind] || String(kind || ""), ad_tag: 1 + (kind === "mid" ? midrollIndex : kind === "post" ? postrollIndex : prerollIndex), ad_header_bidding: !!(hbCust[kind]) };
+      try {
+        const ad = e && e.getAd && e.getAd();
+        if (ad) Object.assign(p, { ad_id: ad.getAdId(), ad_creative_id: ad.getCreativeId(), ad_duration: Math.round(ad.getDuration() || 0), ad_skippable: !!(ad.isSkippable && ad.isSkippable()) });
+      } catch (x) {}
+      return Object.assign(p, extra || {});
+    }
+    function errText(e) { try { const x = e.getError(); return (x.getErrorCode ? x.getErrorCode() + " " : "") + String(x.getMessage ? x.getMessage() : x).slice(0, 100); } catch (x) { return "unknown"; } }
+
+    if (GA_ON) {
+      video.addEventListener("playing", () => {
+        if (adPlaying) return;
+        if (!gaStarted || gaEnded) { track("play", "video_play", Object.assign(videoParams(), { replay: gaEnded })); gaStarted = true; gaEnded = false; }
+        else if (gaPaused) track("resume", "video_resume", Object.assign(videoParams(), { pause_reason: gaPaused }));
+        gaPaused = null; gaAdPause = false; gaLastT = video.currentTime;
+      });
+      video.addEventListener("pause", () => {
+        gaLastT = null;
+        if (!gaStarted || gaPaused || gaAdPause || adPlaying || video.ended || contentEnded) return;   // ad breaks and the end are reported on their own
+        gaPaused = doc.hidden ? "tab_hidden" : userPaused ? "user" : !viewable ? "scrolled_away" : "other";
+        track("pause", "video_pause", Object.assign(videoParams(), { pause_reason: gaPaused }));
+      });
+      video.addEventListener("seeking", () => { gaLastT = null; });
+      video.addEventListener("timeupdate", () => {
+        if (adPlaying || video.paused) { gaLastT = null; return; }
+        const t = video.currentTime;
+        if (gaLastT !== null) { const d = t - gaLastT; if (d > 0 && d < 2) gaWatched += d; }   // real watching only: no jumps
+        gaLastT = t;
+        while (gaNext <= GA_MAX && gaWatched >= gaNext) {
+          if (GA.progressNaming === "name") track("progress", "video_" + gaNext + "s", videoParams());
+          else track("progress", "video_progress", Object.assign(videoParams(), { seconds: gaNext }));
+          gaNext += GA_STEP;
+        }
+      });
+      video.addEventListener("ended", () => { if (gaStarted && !gaEnded){ gaEnded = true; track("complete", "video_complete", videoParams()); } });
     }
 
     // ---------------------------------------------------------------- viewability / controls
@@ -829,6 +1054,10 @@
     });
     video.addEventListener("pause", syncPPIcon);
     video.addEventListener("playing", syncPPIcon);
+    const liveBtn = container.querySelector("#mc-live");
+    liveBtn.addEventListener("click", e => { e.stopPropagation(); if (liveBtn.classList.contains("mc-behind")) goLive(); });
+    ["pause", "playing", "seeked", "durationchange"].forEach(ev => video.addEventListener(ev, updateLive));
+    setInterval(updateLive, 1000);
     video.addEventListener("playing", () => {
       thumbnail.style.display = "none";
       video.style.opacity = 1;
@@ -866,6 +1095,7 @@
       container.classList.toggle("mc-fs", fs);
       fsBtn.innerHTML = fs ? ICON_FS_EXIT : ICON_FS;
       fsBtn.setAttribute("aria-label", fs ? "Exit full screen" : "Full screen");
+      if (typeof syncBandSet === "function") try { syncBandSet(); } catch (e) {}
       if (adsManager) {
         try { adsManager.resize(fs ? container.clientWidth : WIDTH, fs ? container.clientHeight : HEIGHT, fs ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL); } catch (e) {}
       }
@@ -929,28 +1159,60 @@
       log("video ended - end screen");
     }
 
-    // ================================================================ BANDS (L-band / Aston)
+    // ================================================================ BANDS (L-band / J-band / Aston)
+    // demo for the single-creative L / J band: full player-size artwork, brand message in the band area
+    function demoFullBand() {
+      const W = 1024, H = 576, bw = Math.round(W * (1 - LBAND_SCALE)), bh = Math.round(H * (1 - LBAND_SCALE));
+      const sx = JBAND ? W - bw : 0, bx = JBAND ? 0 : bw, cx = sx + bw / 2;
+      const name = JBAND ? "J-BAND" : "L-BAND";
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+        '<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0b1a33"/></linearGradient></defs>' +
+        '<rect width="' + W + '" height="' + H + '" fill="url(#f)"/>' +
+        '<circle cx="' + cx + '" cy="' + Math.round(H * 0.22) + '" r="' + Math.round(bw * 0.24) + '" fill="none" stroke="#fbbf24" stroke-width="10"/>' +
+        '<text x="' + cx + '" y="' + Math.round(H * 0.46) + '" fill="#fff" font-family="Arial" font-size="' + Math.round(bw * 0.15) + '" font-weight="700" text-anchor="middle">Demo</text>' +
+        '<text x="' + cx + '" y="' + Math.round(H * 0.46 + bw * 0.17) + '" fill="#fff" font-family="Arial" font-size="' + Math.round(bw * 0.15) + '" font-weight="700" text-anchor="middle">Brand</text>' +
+        '<rect x="' + bx + '" y="' + (H - bh) + '" width="' + (W - bw) + '" height="' + bh + '" fill="#0b1a33" opacity=".55"/>' +
+        '<text x="' + (bx + 36) + '" y="' + Math.round(H - bh * 0.54) + '" fill="#fff" font-family="Arial" font-size="' + Math.round(bh * 0.24) + '" font-weight="700">Demo Brand Mutual Fund</text>' +
+        '<text x="' + (bx + 36) + '" y="' + Math.round(H - bh * 0.24) + '" fill="#bfdbfe" font-family="Arial" font-size="' + Math.round(bh * 0.16) + '">' + name + ' - ONE CREATIVE (demo)</text>' +
+        '<rect x="' + (bx + W - bw - 190) + '" y="' + Math.round(H - bh * 0.7) + '" width="160" height="' + Math.round(bh * 0.4) + '" rx="' + Math.round(bh * 0.2) + '" fill="#fbbf24"/>' +
+        '<text x="' + (bx + W - bw - 110) + '" y="' + Math.round(H - bh * 0.43) + '" fill="#0b1a33" font-family="Arial" font-size="' + Math.round(bh * 0.18) + '" font-weight="700" text-anchor="middle">Learn more</text></svg>';
+    }
     const svgURI = s => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
     const DUMMY = {
       side: svgURI('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="576" viewBox="0 0 256 576"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0b1a33"/></linearGradient></defs><rect width="256" height="576" fill="url(#g)"/><circle cx="128" cy="150" r="62" fill="none" stroke="#fbbf24" stroke-width="10"/><path d="M98 168 L120 140 L138 156 L162 124" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><text x="128" y="276" fill="#fff" font-family="Arial" font-size="34" font-weight="700" text-anchor="middle">Demo</text><text x="128" y="316" fill="#fff" font-family="Arial" font-size="34" font-weight="700" text-anchor="middle">Brand</text><text x="128" y="362" fill="#bfdbfe" font-family="Arial" font-size="20" text-anchor="middle">Invest smarter</text><rect x="40" y="410" width="176" height="56" rx="28" fill="#fbbf24"/><text x="128" y="446" fill="#0b1a33" font-family="Arial" font-size="22" font-weight="700" text-anchor="middle">Learn more</text><text x="128" y="540" fill="#93c5fd" font-family="Arial" font-size="16" text-anchor="middle">L-BAND SIDE (demo)</text></svg>'),
       bottom: svgURI('<svg xmlns="http://www.w3.org/2000/svg" width="768" height="144" viewBox="0 0 768 144"><rect width="768" height="144" fill="#0b1a33"/><rect width="10" height="144" fill="#fbbf24"/><text x="40" y="66" fill="#fff" font-family="Arial" font-size="38" font-weight="700">Demo Brand Mutual Fund</text><text x="40" y="106" fill="#bfdbfe" font-family="Arial" font-size="24">Start a SIP from ₹500 · L-BAND BOTTOM (demo)</text><rect x="582" y="42" width="156" height="60" rx="30" fill="#fbbf24"/><text x="660" y="81" fill="#0b1a33" font-family="Arial" font-size="24" font-weight="700" text-anchor="middle">Start now</text></svg>'),
+      full: svgURI(demoFullBand()),
       aston: svgURI('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="116" viewBox="0 0 1024 116"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b1a33"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="1024" height="116" fill="url(#a)"/><rect width="12" height="116" fill="#fbbf24"/><text x="44" y="56" fill="#fff" font-family="Arial" font-size="36" font-weight="700">Demo Brand Home Loans</text><text x="44" y="94" fill="#bfdbfe" font-family="Arial" font-size="24">Rates from 8.35% p.a. · ASTON BAND (demo)</text><rect x="800" y="30" width="190" height="56" rx="28" fill="#fbbf24"/><text x="895" y="67" fill="#0b1a33" font-family="Arial" font-size="24" font-weight="700" text-anchor="middle">Apply now</text></svg>')
     };
+    if (JBAND) { DUMMY.side = DUMMY.side.replace("L-BAND", "J-BAND"); DUMMY.bottom = DUMMY.bottom.replace("L-BAND", "J-BAND"); }
     const DEMO_CLICK = "https://example.com/?utm_source=n18_band_demo";
 
     // one entry per panel: element + GAM ad unit + size
-    const bandPanels = BAND_TYPE === "lband"
-      ? [
-          { key: "side", el: container.querySelector("#mc-lb-side"), adUnit: String(LB.sideAdUnit || "").trim(), size: LB.sideSize },
-          { key: "bottom", el: container.querySelector("#mc-lb-bottom"), adUnit: String(LB.bottomAdUnit || "").trim(), size: LB.bottomSize }
-        ]
-      : BAND_TYPE === "aston"
-        ? [{ key: "aston", el: container.querySelector("#mc-aston"), adUnit: String(AS.adUnit || "").trim(), size: AS.size }]
-        : [];
-    const BAND_ON_CLASS = BAND_TYPE === "aston" ? "mc-aston-on" : "mc-lband-on";
+    const sz = v => Array.isArray(v) && v.length === 2 && Number(v[0]) > 0 && Number(v[1]) > 0 ? [Number(v[0]), Number(v[1])] : null;
+    const FULL_DESIGN = sz(LB.fullDesign) || [670, 376];
+    // two possible sets of panels: "lj" (L / J band) and "aston"; which one shows depends on full screen (see activeBandSet)
+    const ljPanels = !IS_LJ ? [] : LB_SINGLE
+      ? [{ key: "full", set: "lj", el: container.querySelector("#mc-lb-full"), adUnit: String(LB.fullAdUnit || "").trim(),
+           sizes: LB.full1x1 === false ? [FULL_DESIGN] : [FULL_DESIGN, [1, 1]], design: FULL_DESIGN }]
+      : [
+          { key: "side", set: "lj", el: container.querySelector("#mc-lb-side"), adUnit: String(LB.sideAdUnit || "").trim(), sizes: [sz(LB.sideSize)].filter(Boolean), design: sz(LB.sideSize) },
+          { key: "bottom", set: "lj", el: container.querySelector("#mc-lb-bottom"), adUnit: String(LB.bottomAdUnit || "").trim(), sizes: [sz(LB.bottomSize)].filter(Boolean), design: sz(LB.bottomSize) }
+        ];
+    const astonPanels = HAS_ASTON
+      ? [{ key: "aston", set: "aston", el: (belowWrap || container).querySelector("#mc-aston"), adUnit: String(AS.adUnit || "").trim(), sizes: [sz(AS.size)].filter(Boolean), design: sz(AS.size) }]
+      : [];
+    const bandPanels = ljPanels.concat(astonPanels);
     const BAND_USES_GAM = bandPanels.length > 0 && !BAND_DEMO;
+    // which band should show right now: L / J (always, or only in full screen), Aston, or none
+    function activeBandSet() {
+      if (BAND_TYPE === "aston") return "aston";
+      if (!IS_LJ) return null;
+      if (!LJ_FS_ONLY) return "lj";
+      return isFs() ? "lj" : ASTON_WHEN_SMALL ? "aston" : null;
+    }
 
-    let bandState = "idle";   // idle | loading | on
+    let bandState = "idle";   // idle | loading | on   (the timing; which band shows is bandSet)
+    let bandSet = null, bandSwitching = false;
     let bandVisualOn = false, bandIdleMs = 0, bandOnMs = 0, bandShows = 0, bandAttempts = 0;
     let gptSlots = [], gptDisplayed = false, gptPending = null;
 
@@ -984,36 +1246,64 @@
       googletag.cmd.push(() => {
         const pa = googletag.pubads();
         bandPanels.forEach(p => {
-          const size = Array.isArray(p.size) && p.size.length === 2 ? p.size.map(Number) : null;
-          if (!p.adUnit || !size) { warn("band panel '" + p.key + "' has no ad unit / size in the CMS"); return; }
-          const slot = googletag.defineSlot(p.adUnit, size, p.divId);
+          if (!p.adUnit || !p.sizes.length) { warn("band panel '" + p.key + "' has no ad unit / size in the CMS"); return; }
+          const slot = googletag.defineSlot(p.adUnit, p.sizes.length === 1 ? p.sizes[0] : p.sizes, p.divId);
+          p.slot = slot;
           if (!slot) { warn("could not define band slot " + p.adUnit); return; }
           slot.addService(pa);
-          slot.setTargeting("format", BAND_TYPE).setTargeting("device", DEVICE).setTargeting("site", String(site.id || ""));
+          slot.setTargeting("format", p.set === "aston" ? "aston" : BAND_TYPE).setTargeting("band_mode", p.set === "aston" ? (ASTON_BELOW ? "below" : "strip") : LB_SINGLE ? "single" : "split")
+            .setTargeting("band_screen", LJ_FS_ONLY ? (p.set === "lj" ? "fullscreen" : "small") : "any").setTargeting("device", DEVICE).setTargeting("site", String(site.id || ""));
           gptSlots.push(slot);
         });
         pa.addEventListener("slotRenderEnded", onGptRendered);
+        pa.addEventListener("slotRenderEnded", e => { const p = bandPanels.find(x => x.slot === e.slot); if (p && !e.isEmpty) fitCreative(p, e.size); });
         googletag.enableServices();
       });
     }
 
-    function requestBandAds(cb) {
-      if (!gptSlots.length) { log("band: GPT not available"); cb(0); return; }
-      const p = { left: gptSlots.length, filled: 0, done: false, cb };
+    // Scale each band creative onto its panel, whatever size it was made at (e.g. 360x50 into a 340 px wide Aston strip,
+    // 670x376 behind the whole player). Single L / J: cover, pinned to the band corner. Others: fit, centred.
+    function fitCreative(p, reported) {
+      const box = p.el && p.el.querySelector(".mc-band-gpt");
+      const real = sz(reported) && reported[0] > 10 && reported[1] > 10 ? sz(reported) : null;   // 1x1 = no real size reported
+      const cs = real || p.design;
+      if (!box || !cs) return;
+      const apply = () => {
+        const pw = p.el.clientWidth, ph = p.el.clientHeight;
+        if (!pw || !ph) return;
+        box.style.width = cs[0] + "px"; box.style.height = cs[1] + "px";
+        if (p.key === "full") box.style.transform = "scale(" + Math.max(pw / cs[0], ph / cs[1]).toFixed(4) + ")";
+        else {
+          box.style.position = "absolute"; box.style.left = "50%"; box.style.top = "50%"; box.style.transformOrigin = "center";
+          box.style.transform = "translate(-50%, -50%) scale(" + Math.min(pw / cs[0], ph / cs[1]).toFixed(4) + ")";
+        }
+      };
+      apply();
+      if (!p.ro && window.ResizeObserver) { p.ro = new ResizeObserver(apply); p.ro.observe(p.el); }
+      log("band creative " + cs.join("x") + " fitted to the " + p.key + " panel (" + p.el.clientWidth + "x" + p.el.clientHeight + ")");
+    }
+
+    // asks GAM only for the slots of one set (the band being shown)
+    function requestBandAds(set, cb) {
+      const panels = bandPanels.filter(x => x.set === set && x.slot);
+      if (!panels.length) { log("band: GPT not available"); cb(0); return; }
+      const slots = panels.map(x => x.slot);
+      const p = { left: slots.length, filled: 0, done: false, cb, slots };
       p.timer = setTimeout(() => finishGpt(p, "timeout"), 2500);
       gptPending = p;
       googletag.cmd.push(() => {
         const pa = googletag.pubads();
-        if (!gptDisplayed) {
-          gptDisplayed = true;
-          gptSlots.forEach(sl => googletag.display(sl.getSlotElementId()));
-          if (pa.isInitialLoadDisabled && pa.isInitialLoadDisabled()) pa.refresh(gptSlots);
-        } else pa.refresh(gptSlots);
+        const fresh = panels.filter(x => !x.displayed);
+        fresh.forEach(x => { x.displayed = true; googletag.display(x.slot.getSlotElementId()); });
+        const initialOff = pa.isInitialLoadDisabled && pa.isInitialLoadDisabled();
+        const again = panels.filter(x => fresh.indexOf(x) < 0).map(x => x.slot);
+        if (initialOff && fresh.length) pa.refresh(fresh.map(x => x.slot));
+        if (again.length) pa.refresh(again);
       });
     }
     function onGptRendered(e) {
       const p = gptPending;
-      if (!p || p.done || gptSlots.indexOf(e.slot) < 0) return;
+      if (!p || p.done || p.slots.indexOf(e.slot) < 0) return;
       if (!e.isEmpty) p.filled++;
       if (--p.left <= 0) finishGpt(p, "rendered");
     }
@@ -1027,23 +1317,43 @@
     }
 
     function setBandVisual(on, instant) {
-      if (!bandPanels.length || bandVisualOn === on) return;
+      if (!bandPanels.length || bandVisualOn === on || (on && !bandSet)) return;
       bandVisualOn = on;
-      if (instant) container.classList.add("mc-band-instant");
-      container.classList.toggle(BAND_ON_CLASS, on);
-      bandRoot.setAttribute("aria-hidden", on ? "false" : "true");
-      if (instant) { void container.offsetWidth; container.classList.remove("mc-band-instant"); }
+      if (instant) { container.classList.add("mc-band-instant"); if (belowWrap) belowWrap.classList.add("mc-band-instant"); }
+      if (bandSet === "lj") container.classList.toggle("mc-lband-on", on);
+      else if (bandSet === "aston" && belowWrap) { belowWrap.classList.toggle("mc-on", on); container.classList.toggle("mc-aston-below-on", on); belowWrap.setAttribute("aria-hidden", on ? "false" : "true"); }
+      else if (bandSet === "aston") container.classList.toggle("mc-aston-on", on);
+      bandRoot.setAttribute("aria-hidden", on && bandSet === "lj" ? "false" : "true");
+      if (instant) { void container.offsetWidth; container.classList.remove("mc-band-instant"); if (belowWrap) belowWrap.classList.remove("mc-band-instant"); }
     }
-    function showBand() { bandState = "on"; bandOnMs = 0; bandShows++; setBandVisual(true); log("band shown (" + bandShows + ")"); }
+    function showBand() { bandState = "on"; bandOnMs = 0; bandShows++; setBandVisual(true); log("band shown (" + bandShows + ", " + (bandSet === "lj" ? BAND_TYPE : "aston" + (ASTON_BELOW ? " below" : "")) + ")"); }
     function hideBand(instant) { bandState = "idle"; bandIdleMs = 0; setBandVisual(false, instant); }
     function startBandCycle() {
+      const set = activeBandSet();
+      if (!set) return;
       bandAttempts++;
+      bandSet = set;
       if (!BAND_USES_GAM) { showBand(); return; }
       bandState = "loading";
-      requestBandAds(filled => {
-        if (bandState !== "loading") return;
+      requestBandAds(set, filled => {
+        if (bandState !== "loading" || bandSet !== set) return;
         if (filled > 0) showBand();
         else { bandState = "idle"; bandIdleMs = 0; log("band skipped: no fill"); }
+      });
+    }
+    // full screen changed while a band is on: swap to the band for the new size (or none), in the same "on" period
+    function syncBandSet() {
+      if (bandState !== "on" || !bandPanels.length) return;
+      const want = activeBandSet();
+      if (want === bandSet) return;
+      setBandVisual(false, true);
+      bandSet = want;
+      if (!want) { log("band hidden: not shown at this size"); return; }
+      if (!BAND_USES_GAM) { if (!adPlaying) setBandVisual(true); return; }
+      bandSwitching = true;
+      requestBandAds(want, filled => {
+        bandSwitching = false;
+        if (bandState === "on" && bandSet === want && filled > 0 && !adPlaying) { setBandVisual(true); log("band switched to " + want); }
       });
     }
 
@@ -1067,12 +1377,13 @@
       // band
       if (bandPanels.length) {
         if (bandState === "on") {
-          if (!bandVisualOn) setBandVisual(true);
+          syncBandSet();
+          if (!bandVisualOn && bandSet && !bandSwitching) setBandVisual(true);
           bandOnMs += dt;
-          if (bandOnMs >= BAND_DURATION_MS) hideBand();
-        } else if (bandState === "idle" && !midrollPlaying && bandAttempts < BAND_MAX_SHOWS) {
+          if (!BAND_ALWAYS && bandOnMs >= BAND_DURATION_MS) hideBand();
+        } else if (bandState === "idle" && !midrollPlaying && activeBandSet() && bandAttempts < (BAND_ALWAYS ? BAND_ALWAYS_TRIES : BAND_MAX_SHOWS)) {
           bandIdleMs += dt;
-          if (bandIdleMs >= (bandAttempts === 0 ? BAND_FIRST_MS : BAND_REPEAT_MS)) startBandCycle();
+          if (bandIdleMs >= (bandAttempts === 0 ? BAND_FIRST_MS : BAND_ALWAYS ? BAND_RETRY_MS : BAND_REPEAT_MS)) startBandCycle();
         }
       }
 
@@ -1080,7 +1391,7 @@
       if (midrollEnabled && !midrollPlaying && midBreaks < MID_MAX_BREAKS) {
         midClockMs += dt;
         const due = midBreaks === 0 ? MID_FIRST_MS : MID_REPEAT_MS;
-        if (midClockMs >= due && bandState === "idle") {
+        if (midClockMs >= due && (bandState === "idle" || (BAND_ALWAYS && bandState === "on"))) {   // an always-on band never "finishes": it hides for the break
           midBreaks++;
           midClockMs = 0;
           midrollPlaying = true;
@@ -1107,8 +1418,11 @@
     window.N18Player = {
       site: site.id, device: DEVICE,
       state: () => ({ isPreroll, adPlaying, midrollPlaying, postrollPlaying, ended: contentEnded, midBreaks, band: bandState, bandShows, bandAttempts, floating: isFloating, fullscreen: isFs(), pip: inPip(), paused: video.paused, src: contentSrc,
+        source: LIVE_MODE ? (contentIndex === 0 && contentFailures < CONTENT_VIDEOS.length ? "live feed" : "live feed down - backup playing, rechecking every " + Math.round(LIVE_PROBE_MS / 1000) + " s") : "content videos",
+        live: (() => { const L = liveInfo(); return L.live ? { edge: L.edge, behindS: L.edge != null ? Math.round(L.edge - video.currentTime) : null } : false; })(),
         headerBidding: PB_ON ? { bidders: PB_BIDS.map(b => b.bidder), timeoutMs: PB_TIMEOUT_MS, rolls: PB_ROLLS, last: hbLast } : "off" }),
       showBand: () => { if (bandPanels.length && bandState === "idle") startBandCycle(); },
+      bandSet: () => bandSet,
       hideBand: () => { if (bandState === "on") hideBand(); }
     };
   }

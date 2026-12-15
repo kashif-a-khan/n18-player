@@ -1809,6 +1809,16 @@
  ],
  "changes": [
   {
+   "action": "player",
+   "by": "kashif-a-khan",
+   "site": "",
+   "siteName": "",
+   "rev": 3,
+   "note": "Added Analytics",
+   "fields": [],
+   "at": "2026-12-15T12:54:53+00:00"
+  },
+  {
    "action": "publish",
    "by": "kashif-a-khan",
    "site": "",
@@ -1999,6 +2009,15 @@
  ],
  "playerVersions": [
   {
+   "n": 3,
+   "at": "2026-12-15T12:54:53+00:00",
+   "by": "kashif-a-khan",
+   "note": "Added Analytics",
+   "size": 89098,
+   "hash": "f4a9262f5550e11ae9703d367e8e4c63afdc4754",
+   "tag": "player-v3"
+  },
+  {
    "n": 2,
    "at": "2026-12-12T09:11:35+00:00",
    "by": "kashif-a-khan",
@@ -2016,5 +2035,6 @@
    "hash": "8652ff496d4cec3e24bc2aca3821239482a1c79f",
    "tag": "player-v1"
   }
- ]
+ ],
+ "livePlayer": "player-v3"
 }
