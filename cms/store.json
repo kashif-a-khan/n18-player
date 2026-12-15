@@ -211,10 +211,12 @@
   },
   "new-site": {
    "id": "new-site",
-   "key": "",
-   "name": "New site",
-   "enabled": false,
-   "domains": [],
+   "key": "news18.com",
+   "name": "News 18",
+   "enabled": true,
+   "domains": [
+    "news18.com"
+   ],
    "contentVideos": [],
    "keywords": "",
    "keyValues": [
@@ -397,8 +399,8 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 1,
-   "updatedAt": "2026-12-15T09:16:51+00:00",
+   "rev": 2,
+   "updatedAt": "2026-12-15T09:17:38+00:00",
    "updatedBy": "kashif-a-khan"
   }
  },
@@ -1682,6 +1684,35 @@
   }
  ],
  "changes": [
+  {
+   "action": "edit",
+   "by": "kashif-a-khan",
+   "site": "new-site",
+   "siteName": "News 18",
+   "fields": [
+    {
+     "path": "domains",
+     "from": "",
+     "to": "news18.com"
+    },
+    {
+     "path": "enabled",
+     "from": "false",
+     "to": "true"
+    },
+    {
+     "path": "key",
+     "from": "",
+     "to": "news18.com"
+    },
+    {
+     "path": "name",
+     "from": "New site",
+     "to": "News 18"
+    }
+   ],
+   "at": "2026-12-15T09:17:38+00:00"
+  },
   {
    "action": "add",
    "by": "kashif-a-khan",
