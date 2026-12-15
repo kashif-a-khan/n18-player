@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 5,
-  "updatedAt": "2026-12-12T09:35:45+00:00",
+  "rev": 6,
+  "updatedAt": "2026-12-15T11:20:14+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -10,12 +10,19 @@
       "domains": [
         "moneycontrol.com"
       ],
+      "contentMode": "videos",
+      "liveUrl": "",
       "contentVideos": [
         "https://livestream.moneycontrol.com/hls/live/20002895/mclives11122026/master.m3u8"
       ],
       "keywords": "stock market, investing, finance, crude oil price, gold price, rupees, sensex, bse, share market",
       "desktop": {
         "enabled": true,
+        "sizeFrom": "page",
+        "playerSize": [
+          512,
+          288
+        ],
         "sticky": {
           "enabled": false,
           "vertical": "bottom",
@@ -28,12 +35,14 @@
         "band": {
           "type": "lband",
           "demoCreatives": true,
+          "alwaysOn": false,
           "startAfterS": 8,
           "durationS": 10,
           "repeatEveryS": 60,
           "maxRepeats": null,
           "lband": {
             "scale": 0.75,
+            "mode": "split",
             "sideAdUnit": "/1039154/Inhouse_LBand_Side",
             "sideSize": [
               128,
@@ -43,7 +52,15 @@
             "bottomSize": [
               384,
               72
-            ]
+            ],
+            "fullAdUnit": "",
+            "fullDesign": [
+              670,
+              376
+            ],
+            "full1x1": true,
+            "fullscreenOnly": false,
+            "astonWhenSmall": false
           },
           "aston": {
             "heightPct": 20,
@@ -51,7 +68,8 @@
             "size": [
               512,
               58
-            ]
+            ],
+            "position": "below"
           }
         },
         "preroll": {
@@ -73,7 +91,8 @@
           ]
         },
         "postroll": {
-          "tags": []
+          "tags": [],
+          "enabled": true
         },
         "controls": {
           "fullscreen": true,
@@ -92,6 +111,11 @@
       },
       "mobile": {
         "enabled": true,
+        "sizeFrom": "page",
+        "playerSize": [
+          340,
+          190
+        ],
         "sticky": {
           "enabled": false,
           "vertical": "top",
@@ -104,12 +128,14 @@
         "band": {
           "type": "none",
           "demoCreatives": true,
+          "alwaysOn": false,
           "startAfterS": 8,
           "durationS": 15,
           "repeatEveryS": 60,
           "maxRepeats": null,
           "lband": {
             "scale": 0.75,
+            "mode": "split",
             "sideAdUnit": "/1039154/Inhouse_LBand_Side",
             "sideSize": [
               85,
@@ -119,7 +145,15 @@
             "bottomSize": [
               255,
               48
-            ]
+            ],
+            "fullAdUnit": "",
+            "fullDesign": [
+              670,
+              376
+            ],
+            "full1x1": true,
+            "fullscreenOnly": false,
+            "astonWhenSmall": false
           },
           "aston": {
             "heightPct": 20,
@@ -127,7 +161,8 @@
             "size": [
               340,
               38
-            ]
+            ],
+            "position": "below"
           }
         },
         "preroll": {
@@ -149,7 +184,8 @@
           ]
         },
         "postroll": {
-          "tags": []
+          "tags": [],
+          "enabled": true
         },
         "controls": {
           "fullscreen": true,
@@ -200,5 +236,6 @@
       },
       "custParams": "category=finance&section=markets&content=stocks&format=video&lang=en&plcmt=sticky"
     }
-  ]
+  ],
+  "player": "player-v2"
 }
