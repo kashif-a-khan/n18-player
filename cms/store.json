@@ -9,12 +9,19 @@
    "domains": [
     "moneycontrol.com"
    ],
+   "contentMode": "videos",
+   "liveUrl": "",
    "contentVideos": [
     "https://livestream.moneycontrol.com/hls/live/20002895/mclives11122026/master.m3u8"
    ],
    "keywords": "stock market, investing, finance, crude oil price, gold price, rupees, sensex, bse, share market",
    "desktop": {
     "enabled": true,
+    "sizeFrom": "page",
+    "playerSize": [
+     512,
+     288
+    ],
     "sticky": {
      "enabled": false,
      "vertical": "bottom",
@@ -27,12 +34,14 @@
     "band": {
      "type": "lband",
      "demoCreatives": true,
+     "alwaysOn": false,
      "startAfterS": 8,
      "durationS": 10,
      "repeatEveryS": 60,
      "maxRepeats": null,
      "lband": {
       "scale": 0.75,
+      "mode": "split",
       "sideAdUnit": "/1039154/Inhouse_LBand_Side",
       "sideSize": [
        128,
@@ -42,7 +51,15 @@
       "bottomSize": [
        384,
        72
-      ]
+      ],
+      "fullAdUnit": "",
+      "fullDesign": [
+       670,
+       376
+      ],
+      "full1x1": true,
+      "fullscreenOnly": false,
+      "astonWhenSmall": false
      },
      "aston": {
       "heightPct": 20,
@@ -50,7 +67,8 @@
       "size": [
        512,
        58
-      ]
+      ],
+      "position": "below"
      }
     },
     "preroll": {
@@ -83,7 +101,7 @@
      "pip": true
     },
     "prebid": {
-     "enabled": false,
+     "enabled": true,
      "timeoutMs": 1000,
      "pre": true,
      "mid": true,
@@ -95,6 +113,11 @@
    },
    "mobile": {
     "enabled": true,
+    "sizeFrom": "page",
+    "playerSize": [
+     340,
+     190
+    ],
     "sticky": {
      "enabled": false,
      "vertical": "top",
@@ -107,12 +130,14 @@
     "band": {
      "type": "none",
      "demoCreatives": true,
+     "alwaysOn": false,
      "startAfterS": 8,
      "durationS": 15,
      "repeatEveryS": 60,
      "maxRepeats": null,
      "lband": {
       "scale": 0.75,
+      "mode": "split",
       "sideAdUnit": "/1039154/Inhouse_LBand_Side",
       "sideSize": [
        85,
@@ -122,7 +147,15 @@
       "bottomSize": [
        255,
        48
-      ]
+      ],
+      "fullAdUnit": "",
+      "fullDesign": [
+       670,
+       376
+      ],
+      "full1x1": true,
+      "fullscreenOnly": false,
+      "astonWhenSmall": false
      },
      "aston": {
       "heightPct": 20,
@@ -130,7 +163,8 @@
       "size": [
        340,
        38
-      ]
+      ],
+      "position": "below"
      }
     },
     "preroll": {
@@ -205,202 +239,8 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 10,
-   "updatedAt": "2026-12-12T12:09:57+00:00",
-   "updatedBy": "kashif-a-khan"
-  },
-  "new-site": {
-   "id": "new-site",
-   "key": "news18.com",
-   "name": "News 18",
-   "enabled": true,
-   "domains": [
-    "news18.com"
-   ],
-   "contentVideos": [],
-   "keywords": "",
-   "keyValues": [
-    {
-     "key": "",
-     "value": ""
-    },
-    {
-     "key": "",
-     "value": ""
-    },
-    {
-     "key": "",
-     "value": ""
-    }
-   ],
-   "desktop": {
-    "enabled": true,
-    "sticky": {
-     "enabled": false,
-     "vertical": "bottom",
-     "horizontal": "right",
-     "offsetX": 12,
-     "offsetY": 12,
-     "scale": 0.5
-    },
-    "thumbnail": "",
-    "band": {
-     "type": "none",
-     "demoCreatives": true,
-     "startAfterS": 8,
-     "durationS": 15,
-     "repeatEveryS": 60,
-     "maxRepeats": null,
-     "lband": {
-      "scale": 0.75,
-      "sideAdUnit": "",
-      "sideSize": [
-       128,
-       288
-      ],
-      "bottomAdUnit": "",
-      "bottomSize": [
-       384,
-       72
-      ]
-     },
-     "aston": {
-      "heightPct": 20,
-      "adUnit": "",
-      "size": [
-       512,
-       58
-      ]
-     }
-    },
-    "preroll": {
-     "tags": [
-      "",
-      "",
-      ""
-     ]
-    },
-    "midroll": {
-     "enabled": false,
-     "firstAfterS": 60,
-     "repeatEveryS": 120,
-     "maxRepeats": null,
-     "tags": [
-      "",
-      "",
-      ""
-     ]
-    },
-    "postroll": {
-     "tags": [
-      "",
-      "",
-      ""
-     ]
-    },
-    "controls": {
-     "fullscreen": true,
-     "pip": true
-    },
-    "prebid": {
-     "enabled": false,
-     "timeoutMs": 1000,
-     "pre": true,
-     "mid": true,
-     "post": false,
-     "minDuration": 5,
-     "maxDuration": 30,
-     "bidders": ""
-    }
-   },
-   "mobile": {
-    "enabled": true,
-    "sticky": {
-     "enabled": false,
-     "vertical": "top",
-     "horizontal": "center",
-     "offsetX": 12,
-     "offsetY": 50,
-     "scale": 1
-    },
-    "thumbnail": "",
-    "band": {
-     "type": "none",
-     "demoCreatives": true,
-     "startAfterS": 8,
-     "durationS": 15,
-     "repeatEveryS": 60,
-     "maxRepeats": null,
-     "lband": {
-      "scale": 0.75,
-      "sideAdUnit": "",
-      "sideSize": [
-       85,
-       190
-      ],
-      "bottomAdUnit": "",
-      "bottomSize": [
-       255,
-       48
-      ]
-     },
-     "aston": {
-      "heightPct": 20,
-      "adUnit": "",
-      "size": [
-       340,
-       38
-      ]
-     }
-    },
-    "preroll": {
-     "tags": [
-      "",
-      "",
-      ""
-     ]
-    },
-    "midroll": {
-     "enabled": false,
-     "firstAfterS": 60,
-     "repeatEveryS": 120,
-     "maxRepeats": null,
-     "tags": [
-      "",
-      "",
-      ""
-     ]
-    },
-    "postroll": {
-     "tags": [
-      "",
-      "",
-      ""
-     ]
-    },
-    "controls": {
-     "fullscreen": true,
-     "pip": true
-    },
-    "prebid": {
-     "enabled": false,
-     "timeoutMs": 1000,
-     "pre": true,
-     "mid": true,
-     "post": false,
-     "minDuration": 5,
-     "maxDuration": 30,
-     "bidders": ""
-    }
-   },
-   "prebidLib": {
-    "scriptUrl": "",
-    "global": "pbjs",
-    "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
-    "granularity": "dense"
-   },
-   "rev": 2,
-   "updatedAt": "2026-12-15T09:17:38+00:00",
+   "rev": 11,
+   "updatedAt": "2026-12-15T11:19:33+00:00",
    "updatedBy": "kashif-a-khan"
   }
  },
@@ -1684,6 +1524,16 @@
   }
  ],
  "changes": [
+  {
+   "action": "discard",
+   "by": "kashif-a-khan",
+   "site": "",
+   "siteName": "",
+   "rev": 5,
+   "note": "",
+   "fields": [],
+   "at": "2026-12-15T11:19:33+00:00"
+  },
   {
    "action": "edit",
    "by": "kashif-a-khan",
