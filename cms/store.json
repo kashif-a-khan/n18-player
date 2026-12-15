@@ -208,6 +208,198 @@
    "rev": 10,
    "updatedAt": "2026-12-12T12:09:57+00:00",
    "updatedBy": "kashif-a-khan"
+  },
+  "new-site": {
+   "id": "new-site",
+   "key": "",
+   "name": "New site",
+   "enabled": false,
+   "domains": [],
+   "contentVideos": [],
+   "keywords": "",
+   "keyValues": [
+    {
+     "key": "",
+     "value": ""
+    },
+    {
+     "key": "",
+     "value": ""
+    },
+    {
+     "key": "",
+     "value": ""
+    }
+   ],
+   "desktop": {
+    "enabled": true,
+    "sticky": {
+     "enabled": false,
+     "vertical": "bottom",
+     "horizontal": "right",
+     "offsetX": 12,
+     "offsetY": 12,
+     "scale": 0.5
+    },
+    "thumbnail": "",
+    "band": {
+     "type": "none",
+     "demoCreatives": true,
+     "startAfterS": 8,
+     "durationS": 15,
+     "repeatEveryS": 60,
+     "maxRepeats": null,
+     "lband": {
+      "scale": 0.75,
+      "sideAdUnit": "",
+      "sideSize": [
+       128,
+       288
+      ],
+      "bottomAdUnit": "",
+      "bottomSize": [
+       384,
+       72
+      ]
+     },
+     "aston": {
+      "heightPct": 20,
+      "adUnit": "",
+      "size": [
+       512,
+       58
+      ]
+     }
+    },
+    "preroll": {
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "midroll": {
+     "enabled": false,
+     "firstAfterS": 60,
+     "repeatEveryS": 120,
+     "maxRepeats": null,
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "postroll": {
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "controls": {
+     "fullscreen": true,
+     "pip": true
+    },
+    "prebid": {
+     "enabled": false,
+     "timeoutMs": 1000,
+     "pre": true,
+     "mid": true,
+     "post": false,
+     "minDuration": 5,
+     "maxDuration": 30,
+     "bidders": ""
+    }
+   },
+   "mobile": {
+    "enabled": true,
+    "sticky": {
+     "enabled": false,
+     "vertical": "top",
+     "horizontal": "center",
+     "offsetX": 12,
+     "offsetY": 50,
+     "scale": 1
+    },
+    "thumbnail": "",
+    "band": {
+     "type": "none",
+     "demoCreatives": true,
+     "startAfterS": 8,
+     "durationS": 15,
+     "repeatEveryS": 60,
+     "maxRepeats": null,
+     "lband": {
+      "scale": 0.75,
+      "sideAdUnit": "",
+      "sideSize": [
+       85,
+       190
+      ],
+      "bottomAdUnit": "",
+      "bottomSize": [
+       255,
+       48
+      ]
+     },
+     "aston": {
+      "heightPct": 20,
+      "adUnit": "",
+      "size": [
+       340,
+       38
+      ]
+     }
+    },
+    "preroll": {
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "midroll": {
+     "enabled": false,
+     "firstAfterS": 60,
+     "repeatEveryS": 120,
+     "maxRepeats": null,
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "postroll": {
+     "tags": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "controls": {
+     "fullscreen": true,
+     "pip": true
+    },
+    "prebid": {
+     "enabled": false,
+     "timeoutMs": 1000,
+     "pre": true,
+     "mid": true,
+     "post": false,
+     "minDuration": 5,
+     "maxDuration": 30,
+     "bidders": ""
+    }
+   },
+   "prebidLib": {
+    "scriptUrl": "",
+    "global": "pbjs",
+    "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
+    "granularity": "dense"
+   },
+   "rev": 1,
+   "updatedAt": "2026-12-15T09:16:51+00:00",
+   "updatedBy": "kashif-a-khan"
   }
  },
  "settings": {},
@@ -1490,6 +1682,14 @@
   }
  ],
  "changes": [
+  {
+   "action": "add",
+   "by": "kashif-a-khan",
+   "site": "new-site",
+   "siteName": "New site",
+   "fields": [],
+   "at": "2026-12-15T09:16:51+00:00"
+  },
   {
    "action": "edit",
    "by": "kashif-a-khan",
