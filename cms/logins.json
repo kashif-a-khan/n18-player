@@ -11,6 +11,16 @@
    "salt": "jvN4P/Gs6NbPMecHRdOpsw==",
    "iv": "Qteg16dZVoE5lHNj",
    "data": "7efligEB2pw6C19JwpfK3Jra7fS1Mj4PjhsOq4IDPZBFYFZ/jnsD194tFUHFua9VRPFaGyTtGWTpq9iCoSEdrDjGrRHKFFUIE0yrSGTbieqwe5zV6Ms/aBxvaMFVCCawcIZohqMXkrLVQusOFi9VczyaDVl79GhUmg=="
+  },
+  {
+   "name": "Admin",
+   "role": "admin",
+   "by": "kashif-a-khan",
+   "created": "2026-12-16T07:50:55+00:00",
+   "iter": 600000,
+   "salt": "BIl7QlfWCyRe91mbgnJFWw==",
+   "iv": "2kRbSh1A6pjg/U0z",
+   "data": "xXnuJpGe4AhkBGcVU1oNH6c085WI+D0SSdNTr++8oL940OIcw2rstq4XFxHYCUOH9nlvkPvwH2FT69dHkCY8UgZxrMIHgs2GkebFqg+rcN6iS+Y3enlFd3U6PU/tZhI7pRvNYu8xRagezysDj9HWMCU1Fg8tTf7ggw=="
   }
  ]
 }
