@@ -53,6 +53,7 @@
         type: "none",               // "none" | "lband" (left + bottom) | "jband" (right + bottom) | "aston"
         demoCreatives: true,
         alwaysOn: false,            // true: stays on after it first shows (no duration / repeats)
+        refreshEveryS: 0,           // always-on band: fetch new creatives every N s of play while it is showing (0 = never; at least 30)
         startAfterS: 8,
         durationS: 15,
         repeatEveryS: 60,           // 0 = show once
@@ -152,6 +153,8 @@
     // ---- where and how big: set by the tech team in the embed code
     //   <div data-n18-player data-width="WIDTH" data-height="HEIGHT"></div>
     // optional: data-mobile-width / data-mobile-height (one template for both),
+    //           data-title="..." (the video's headline from the page; used in GA labels for content videos),
+    //           data-title-json="/newsapi/..." (a JSON feed that holds the headline next to this div: read once per page),
     //           data-device="desktop|mobile" (pages that contain one slot per device)
     const SLOT = (() => {
       const all = Array.from(doc.querySelectorAll("[data-n18-player]"));
@@ -180,13 +183,42 @@
     const LIVE_MODE = !!LIVE_URL;
 
     // analytics settings (site level)
-    const GA = Object.assign({ enabled: false, mode: "gtag", measurementId: "", prefix: "n18_", labelDesktop: "", labelMobile: "", progressStep: 5, progressMax: 120, progressNaming: "param" }, isObj(site.analytics) ? site.analytics : {});
+    const GA = Object.assign({ enabled: false, mode: "gtag", measurementId: "", prefix: "n18_", labelDesktop: "", labelMobile: "", progressStep: 5, progressMax: 120, progressStep2: 0, progressMax2: 14400, progressNaming: "param", watchEvery: 30 }, isObj(site.analytics) ? site.analytics : {});
     GA.events = isObj(GA.events) ? GA.events : {};
     const GA_ON = GA.enabled === true, GA_ID = String(GA.measurementId || "").trim();
     const GA_LABEL = String((DEVICE === "mobile" ? GA.labelMobile : GA.labelDesktop) || "").trim();   // event_label: separate for desktop and mobile web
     const GA_STEP = Math.max(1, Math.round(num(GA.progressStep, 5))), GA_MAX = Math.max(0, Math.round(num(GA.progressMax, 120)));
+    // after GA_MAX: a slower step (0 = stop) up to GA_MAX2 (0 = no limit)
+    const GA_STEP2 = Math.max(0, Math.round(num(GA.progressStep2, 30))), GA_MAX2 = Math.max(0, Math.round(num(GA.progressMax2, 14400)));
+    const GA_ACTION = { play: "Play", pause: "Pause", resume: "Resume", progress: "Progress", watch: "Watch Time", complete: "Complete", exit: "Exit",
+      adLoad: "Ad Load", adStart: "Ad Start", adSkip: "Ad Skip", adComplete: "Ad Complete", adError: "Ad Error" };
+    const GA_WATCH = Math.max(0, Math.round(num(GA.watchEvery, 30)));   // video_watch every this many seconds of content play (0 = off)
+    if (GA.events.adLoad === undefined) GA.events.adLoad = false;       // not in the standard event list
+    // ---- headline from a JSON feed (data-title-json): the "headline" that sits beside the custom_field holding this div
+    let feedTitle = "";
+    (function loadFeedTitle() {
+      const url = SLOT && String(SLOT.getAttribute("data-title-json") || "").trim();
+      if (!url || !window.fetch) return;
+      const want = String(SLOT.getAttribute("data-title-path") || "").trim();   // optional exact path, e.g. video_tv_widget.data.headline
+      fetch(url, { credentials: "same-origin" }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+        let found = "", any = "";
+        if (want) found = want.split(".").reduce((o, k) => (o && typeof o === "object") ? o[k] : undefined, j);
+        const walk = o => {
+          if (found || !o || typeof o !== "object") return;
+          if (typeof o.headline === "string" && o.headline.trim()) {
+            if (!any) any = o.headline;
+            if (typeof o.custom_field === "string" && o.custom_field.indexOf("data-n18-player") >= 0) { found = o.headline; return; }
+          }
+          for (const k in o) walk(o[k]);
+        };
+        if (!found) walk(j);
+        feedTitle = String(found || (j && j.video_tv_widget && j.video_tv_widget.data && j.video_tv_widget.data.headline) || any || "").replace(/\s+/g, " ").trim();
+        log("title from feed:", feedTitle || "(none found)");
+      }).catch(e => warn("title feed not read (" + e + "): " + url));
+    })();
     const PLAYER_VERSION = String((window.N18_PLAYER_CONFIG && window.N18_PLAYER_CONFIG.player) || "");
     let gaReady = false, gaStarted = false, gaEnded = false, gaPaused = null, gaAdPause = false, gaLastT = null, gaWatched = 0, gaNext = GA_STEP;
+    let gaReported = 0, gaExitSent = false, gaNextWatch = GA_WATCH;   // whole seconds already reported as watch_time; video_exit sent since the last play
     const CONTENT_VIDEOS = LIVE_MODE ? [LIVE_URL].concat(cleanList(site.contentVideos).filter(u => u !== LIVE_URL)) : cleanList(site.contentVideos);
     if (!CONTENT_VIDEOS.length) { warn(site.name + ": no content videos configured"); return; }
     const LIVE_BEHIND_S = 12;   // further than this behind the live edge (or paused) -> "Go live" button
@@ -211,6 +243,7 @@
     const BAND_MAX_SHOWS = BAND_REPEAT_MS > 0 ? (B.maxRepeats === null || B.maxRepeats === "" || B.maxRepeats === undefined ? Infinity : 1 + Math.max(0, num(B.maxRepeats, 0))) : 1;
     const BAND_DEMO = B.demoCreatives !== false;
     const BAND_ALWAYS = B.alwaysOn === true;        // stays on after it first shows (steps aside only during ad breaks)
+    const BAND_REFRESH_MS = BAND_ALWAYS && num(B.refreshEveryS, 0) > 0 ? Math.max(30, num(B.refreshEveryS, 0)) * 1000 : 0;   // GAM: no faster than every 30 s
     const BAND_RETRY_MS = 30000, BAND_ALWAYS_TRIES = 3;   // always-on band with no fill: try again, a few times
     const LB = B.lband || {};
     const LBAND_SCALE = Math.min(0.9, Math.max(0.5, num(LB.scale, 0.75)));
@@ -304,11 +337,14 @@
       #mc-playpause-overlay {
         position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.85);
         width: ${isMobile ? 52 : 64}px; height: ${isMobile ? 52 : 64}px; display: flex; align-items: center; justify-content: center;
-        border-radius: 50%; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: rgba(10,10,10,.55);
-        border: 1.5px solid rgba(255,255,255,.18); box-shadow: 0 4px 20px rgba(0,0,0,.5); cursor: pointer; z-index: 1999;
+        border-radius: 50%; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(10,10,10,.55) !important;
+        border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 2px 8px rgba(0,0,0,.45); cursor: pointer; z-index: 1999;
+        padding: 0; margin: 0; color: #fff; -webkit-appearance: none; appearance: none; outline: none;
         opacity: 0; pointer-events: none;
         transition: opacity .2s ease, transform .2s ease, left ${BAND_TRANSITION_MS}ms ${EASE}, top ${BAND_TRANSITION_MS}ms ${EASE};
       }
+      #mc-playpause-overlay:hover { background: rgba(30,30,30,.85) !important; }
+      #mc-playpause-overlay svg, #mc-playpause-overlay svg path, #mc-outstream-player .mc-btn svg, #mc-outstream-player .mc-btn svg path { fill: #fff !important; opacity: 1 !important; }
       #mc-outstream-player:not([data-ad-playing="true"]):hover #mc-playpause-overlay { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
 
       #mc-stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
@@ -320,6 +356,7 @@
       .mc-band-panel img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
       .mc-band-gpt { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
       .mc-band-gpt iframe { display: block; }
+      .mc-band-gpt.mc-back { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }   /* refresh loads here; shown only if an ad comes back */
       .mc-band-label { position: absolute; top: 4px; left: 4px; font: 600 9px/1 Arial, sans-serif; letter-spacing: .04em; color: #fff;
         background: rgba(0,0,0,.55); padding: 2px 4px; border-radius: 3px; pointer-events: none; z-index: 2; }
 
@@ -356,6 +393,15 @@
       #mc-outstream-player.mc-aston-below-on { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
       #mc-ctrls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 2000; transition: bottom ${BAND_TRANSITION_MS}ms ${EASE}, left ${BAND_TRANSITION_MS}ms ${EASE}; }   /* bottom-left: the ad's Skip button sits bottom-right */
+      ${isMobile ? "" : `
+      /* Desktop: buttons appear on hover and fade away slowly when the pointer leaves */
+      #mc-ctrls { opacity: 0; transition: opacity 1.2s ease .4s, bottom ${BAND_TRANSITION_MS}ms ${EASE}, left ${BAND_TRANSITION_MS}ms ${EASE}; }
+      #mc-outstream-player:hover #mc-ctrls, #mc-ctrls:focus-within {
+        opacity: 1; transition: opacity .25s ease, bottom ${BAND_TRANSITION_MS}ms ${EASE}, left ${BAND_TRANSITION_MS}ms ${EASE}; }
+      /* Centre play/pause: same slow fade */
+      #mc-playpause-overlay { transition: opacity 1.2s ease .4s, transform 1.2s ease .4s, left ${BAND_TRANSITION_MS}ms ${EASE}, top ${BAND_TRANSITION_MS}ms ${EASE}; }
+      #mc-outstream-player:not([data-ad-playing="true"]):hover #mc-playpause-overlay, #mc-playpause-overlay:focus-visible {
+        transition: opacity .25s ease, transform .25s ease, left ${BAND_TRANSITION_MS}ms ${EASE}, top ${BAND_TRANSITION_MS}ms ${EASE}; }`}
       #mc-ctrls .mc-btn { width: ${BTN_SIZE}px; height: ${BTN_SIZE}px; display: none; }
       #mc-live { position: absolute; top: 10px; right: 10px; z-index: 2000; display: none; align-items: center; gap: 6px;
         height: ${isMobile ? 26 : 30}px; padding: 0 ${isMobile ? 9 : 12}px; border: 0; border-radius: 999px; background: rgba(0,0,0,.6);
@@ -370,6 +416,8 @@
       #mc-ctrls .mc-btn.mc-show { display: flex; }
       #mc-outstream-player[data-ad-playing="true"] #mc-pip, #mc-outstream-player.mc-ended #mc-pip { display: none; }
       #mc-outstream-player.mc-fs { border-radius: 0; background: #000; }
+      /* Paused: keep the play button showing (not during an ad) */
+      #mc-outstream-player.mc-paused:not([data-ad-playing="true"]) #mc-playpause-overlay { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
       #mc-outstream-player.mc-ended #mc-playpause-overlay { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
       #mc-outstream-player.mc-band-instant #mc-ctrls,
       #mc-outstream-player.mc-band-instant #mc-stage, #mc-outstream-player.mc-band-instant .mc-band-panel,
@@ -732,6 +780,7 @@
         const fs = isFs();
         adsManager.init(fs ? container.clientWidth : WIDTH, fs ? container.clientHeight : HEIGHT, fs ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL);
         adsManager.start();
+        adVolume(adsManager);
         armAdTimer(AD_START_TIMEOUT_MS, "start", kind);
       } catch (e) {
         adsStarted = false;
@@ -885,7 +934,7 @@
         const ctx = e.getUserRequestContext && e.getUserRequestContext();
         if (ctx && ctx.id !== adReqId) return;
         log("ad load error", e.getError && String(e.getError()));
-        track("adError", "ad_error", adParams(ctx ? ctx.kind : currentKind(), null, { ad_error: errText(e), ad_stage: "request" }));
+        track("adError", "video_ad_error", adParams(ctx ? ctx.kind : currentKind(), null, { ad_error: errText(e), ad_stage: "request" }));
         tryNextVast(ctx ? ctx.kind : currentKind());
       });
       adc.initialize();
@@ -907,21 +956,22 @@
         if (adStarted) endAdBreak(KIND_NAME[kind] + " completed");
         else { log("empty VAST (no ad started) -> next tag"); tryNextVast(kind); }
       };
-      mgr.setVolume(video.muted ? 0 : 1);
+      adVolume(mgr);
       mgr.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, err => {
         if (adsManager !== mgr) return;
         log("ad playback error", err.getError && String(err.getError()));
-        track("adError", "ad_error", adParams(kind, null, { ad_error: errText(err), ad_stage: "playback" }));
+        track("adError", "video_ad_error", adParams(kind, null, { ad_error: errText(err), ad_stage: "playback" }));
         tryNextVast(kind);
       });
       mgr.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => { if (adsManager === mgr){ gaAdPause = true; video.pause(); } });
-      mgr.addEventListener(google.ima.AdEvent.Type.LOADED, e => { if (adsManager === mgr) track("adLoad", "ad_load", adParams(kind, e)); });
-      mgr.addEventListener(google.ima.AdEvent.Type.SKIPPED, e => { if (adsManager === mgr) track("adSkip", "ad_skip", adParams(kind, e)); });
-      mgr.addEventListener(google.ima.AdEvent.Type.COMPLETE, e => { if (adsManager === mgr) track("adComplete", "ad_complete", adParams(kind, e)); });
+      mgr.addEventListener(google.ima.AdEvent.Type.LOADED, e => { if (adsManager === mgr) { adVolume(mgr); track("adLoad", "video_ad_load", adParams(kind, e)); } });
+      mgr.addEventListener(google.ima.AdEvent.Type.SKIPPED, e => { if (adsManager === mgr) track("adSkip", "video_ad_skip", adParams(kind, e)); });
+      mgr.addEventListener(google.ima.AdEvent.Type.COMPLETE, e => { if (adsManager === mgr) track("adComplete", "video_ad_complete", adParams(kind, e)); });
       mgr.addEventListener(google.ima.AdEvent.Type.STARTED, e => {
         if (adsManager !== mgr) return;
         gaAdPause = true;
-        track("adStart", "ad_start", adParams(kind, e));
+        adVolume(mgr);   // IMA can reset the volume when an ad starts: apply the player's mute again
+        track("adStart", "video_ad_start", adParams(kind, e));
         clearAdTimer();
         adStarted = true; adPlaying = true;
         setBandVisual(false, true);
@@ -952,13 +1002,75 @@
       if (!GA_ON || GA.events[key] === false) return;
       try {
         gaInit();
-        const p = Object.assign(GA_LABEL ? { event_label: GA_LABEL } : {}, { n18_site: site.id, n18_device: DEVICE, video_mode: LIVE_MODE ? "live" : "content", player_version: PLAYER_VERSION }, params || {});
+        const live = !!LIVE_URL && contentSrc === LIVE_URL;   // what is actually playing: the live feed, or a content video (or backup)
+        const p = Object.assign({ event_action: GA_ACTION[key] || key },
+          { n18_site: site.id, n18_device: DEVICE, video_mode: live ? "live" : "content", player_version: PLAYER_VERSION }, params || {});
+        p.event_label = gaLabel(live, key, p);
         const ev = String(GA.prefix || "") + name;
+        const beacon = key === "exit";   // the page is going away: send so it survives
         if (GA.mode === "datalayer") window.dataLayer.push(Object.assign({ event: ev }, p));
-        else { if (GA_ID) p.send_to = GA_ID; window.gtag("event", ev, p); }
+        else { if (GA_ID) p.send_to = GA_ID; if (beacon) p.transport_type = "beacon"; window.gtag("event", ev, p); }
         log("GA event", ev, p);
       } catch (e) { warn("analytics failed", e); }
     }
+    // event_label: <Desktop|WAP> <Live|Content> | <title> | <page URL>
+    //   ad events add: | <Pre Roll|Mid Roll|Post Roll> | Request <1-3: place in the waterfall> | <response code: 200 = ad returned, else the VAST/IMA error code>
+    // At most 100 characters (GA4's limit): the page URL loses https:// and its query; the URL, then the title, are shortened so the rest stays whole
+    function gaLabel(live, key, p) {
+      const head = (DEVICE === "mobile" ? "WAP" : "Desktop") + " " + (live ? "Live" : "Content");
+      let tail = "";
+      if (key.indexOf("ad") === 0) {
+        const brk = { preroll: "Pre Roll", midroll: "Mid Roll", postroll: "Post Roll" }[p.ad_break] || p.ad_break || "";
+        const code = key === "adError" ? (String(p.ad_error || "").split(" ")[0] || "error") : "200";
+        tail = "|" + brk + "|Request " + (p.ad_tag || 1) + "|" + code;
+      }
+      let url = String(location.host + location.pathname).replace(/\|/g, "%7C").replace(/\/$/, "");
+      let title = videoTitle(live).replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+      const avail = 100 - head.length - tail.length - 2;                          // room for title + URL
+      const cut = (t, n) => t.length <= n ? t : (n > 1 ? t.slice(0, n - 1).trim() + "\u2026" : "");
+      if (title.length + url.length > avail) {
+        const tKeep = Math.min(title.length, Math.max(24, avail - url.length));   // keep up to 24 characters of title where possible
+        url = cut(url, Math.max(0, avail - tKeep));
+        title = cut(title, Math.max(0, avail - url.length));
+      }
+      return (head + "|" + title + "|" + url + tail).slice(0, 100);
+    }
+    // Live show names for analytics, in Indian time (UTC+5:30, no daylight saving), Monday to Friday.
+    // Fixed timings unless the CMS overrides them; a special event (Budget, election results) replaces them while it is on.
+    const SHOWS_FIXED = { openFrom: "09:00", openTo: "11:00", closeFrom: "15:30", closeTo: "17:00" };
+    const LS = isObj(site.liveShows) ? site.liveShows : {};
+    const SHOWS = LS.override === true ? Object.assign({}, SHOWS_FIXED, LS) : SHOWS_FIXED;
+    const LEV = isObj(site.liveEvent) ? site.liveEvent : {};
+    const hm = t => { const m = String(t || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : -1; };
+    const istNow = () => new Date(Date.now() + 330 * 60000);
+    function liveEventNow() {
+      const title = String(LEV.title || "").trim();
+      if (LEV.enabled !== true || !title) return "";
+      const m = String(LEV.until || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);   // end time, Indian time
+      if (m && Date.now() >= Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 330 * 60000) return "";
+      return title;
+    }
+    function liveShowNow() {
+      const ist = istNow(), day = ist.getUTCDay(), min = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+      if (day < 1 || day > 5) return "";
+      const inside = (a, b) => { const f = hm(a), t = hm(b); return f >= 0 && t > f && min >= f && min < t; };
+      if (inside(SHOWS.openFrom, SHOWS.openTo)) return "Opening Bell";
+      if (inside(SHOWS.closeFrom, SHOWS.closeTo)) return "Closing Bell";
+      return "";
+    }
+    function videoTitle(live) {
+      if (live) return liveEventNow() || liveShowNow() || String(site.liveTitle || "").trim() || "Live TV";
+      const list = cleanList(site.contentVideos), titles = Array.isArray(site.videoTitles) ? site.videoTitles : [];
+      const pageTitle = SLOT ? String(SLOT.getAttribute("data-title") || "").replace(/\s+/g, " ").trim() : "";
+      if (pageTitle && !/\{\{|\{%|\$\{|^\{[\w.]+\}$/.test(pageTitle)) return pageTitle;   // skip an unfilled template placeholder   // the page's own headline for the video (embed code: data-title)
+      if (feedTitle) return feedTitle;   // the headline from the page's JSON feed (embed code: data-title-json)
+      const t = String(titles[list.indexOf(contentSrc)] || "").trim();
+      if (t) return t;
+      const og = doc.querySelector('meta[property="og:title"]');   // no title set: the article's own title
+      return String((og && og.content) || doc.title || "").trim();
+    }
+    // seconds watched since the last event that reported watch time (whole seconds; nothing counted twice)
+    function takeWatch() { const w = Math.floor(gaWatched), d = Math.max(0, w - gaReported); gaReported = Math.max(gaReported, w); return d; }
     function gaInit() {
       if (gaReady) return; gaReady = true;
       window.dataLayer = window.dataLayer || [];
@@ -990,6 +1102,7 @@
     if (GA_ON) {
       video.addEventListener("playing", () => {
         if (adPlaying) return;
+        gaExitSent = false;
         if (!gaStarted || gaEnded) { track("play", "video_play", Object.assign(videoParams(), { replay: gaEnded })); gaStarted = true; gaEnded = false; }
         else if (gaPaused) track("resume", "video_resume", Object.assign(videoParams(), { pause_reason: gaPaused }));
         gaPaused = null; gaAdPause = false; gaLastT = video.currentTime;
@@ -998,7 +1111,7 @@
         gaLastT = null;
         if (!gaStarted || gaPaused || gaAdPause || adPlaying || video.ended || contentEnded) return;   // ad breaks and the end are reported on their own
         gaPaused = doc.hidden ? "tab_hidden" : userPaused ? "user" : !viewable ? "scrolled_away" : "other";
-        track("pause", "video_pause", Object.assign(videoParams(), { pause_reason: gaPaused }));
+        track("pause", "video_pause", Object.assign(videoParams(), { pause_reason: gaPaused, watch_time: takeWatch() }));
       });
       video.addEventListener("seeking", () => { gaLastT = null; });
       video.addEventListener("timeupdate", () => {
@@ -1006,13 +1119,31 @@
         const t = video.currentTime;
         if (gaLastT !== null) { const d = t - gaLastT; if (d > 0 && d < 2) gaWatched += d; }   // real watching only: no jumps
         gaLastT = t;
-        while (gaNext <= GA_MAX && gaWatched >= gaNext) {
+        while (gaNext > 0 && (gaNext <= GA_MAX || (GA_STEP2 > 0 && (GA_MAX2 === 0 || gaNext <= GA_MAX2))) && gaWatched >= gaNext) {
           if (GA.progressNaming === "name") track("progress", "video_" + gaNext + "s", videoParams());
           else track("progress", "video_progress", Object.assign(videoParams(), { seconds: gaNext }));
-          gaNext += GA_STEP;
+          const step = gaNext < GA_MAX ? GA_STEP : GA_STEP2;
+          if (!step) { gaNext = Infinity; break; }   // no slower step: progress marks end here
+          gaNext += step;
+        }
+        // video_watch: every GA_WATCH seconds of content play, with the seconds since the last report (sum = total watch time)
+        while (GA_WATCH > 0 && gaWatched >= gaNextWatch) {
+          track("watch", "video_watch", Object.assign(videoParams(), { watch_time: takeWatch() }));
+          gaNextWatch += GA_WATCH;
         }
       });
-      video.addEventListener("ended", () => { if (gaStarted && !gaEnded){ gaEnded = true; track("complete", "video_complete", videoParams()); } });
+      video.addEventListener("ended", () => { if (gaStarted && !gaEnded){ gaEnded = true; track("complete", "video_complete", Object.assign(videoParams(), { watch_time: takeWatch() })); } });
+      // the reader hides the tab (switches app or tab) or leaves the page: report the seconds not yet counted
+      const gaExit = type => {
+        if (!gaStarted) return;
+        const left = Math.floor(gaWatched) - gaReported;
+        if (type === "hidden" && left <= 0) return;           // nothing new to report; the tab may come back
+        if (type === "close" && gaExitSent && left <= 0) return;
+        gaExitSent = true;
+        track("exit", "video_exit", Object.assign(videoParams(), { exit_type: type, watch_time: takeWatch() }));
+      };
+      doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "hidden") gaExit("hidden"); });
+      window.addEventListener("pagehide", () => gaExit("close"));
     }
 
     // ---------------------------------------------------------------- viewability / controls
@@ -1037,7 +1168,7 @@
     const ppIcon = container.querySelector("#mc-pp-icon");
     const ICON_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
     const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
-    const syncPPIcon = () => { if (!contentEnded) ppIcon.innerHTML = video.paused ? ICON_PLAY : ICON_PAUSE; };
+    const syncPPIcon = () => { if (!contentEnded) ppIcon.innerHTML = video.paused ? ICON_PLAY : ICON_PAUSE; container.classList.toggle("mc-paused", video.paused && !contentEnded); };
     ppOverlay.addEventListener("click", () => {
       if (adPlaying || isPreroll || playerKilled) return;
       if (contentEnded) {   // replay
@@ -1067,10 +1198,12 @@
     const MUTE_ICON_OFF = `<svg xmlns="http://www.w3.org/2000/svg" width="${isMobile ? 17 : 20}" height="${isMobile ? 17 : 20}" fill="white" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0021 12c0-4.28-3-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>`;
     const MUTE_ICON_ON = `<svg xmlns="http://www.w3.org/2000/svg" width="${isMobile ? 17 : 20}" height="${isMobile ? 17 : 20}" fill="white" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77 0-4.28-2.99-7.86-7-8.77z"/></svg>`;
     muteBtn.innerHTML = MUTE_ICON_OFF;
+    // the ad follows the player's mute: 0 when muted, full volume otherwise
+    function adVolume(mgr) { try { if (mgr) mgr.setVolume(video.muted ? 0 : 1); } catch (e) {} }
     muteBtn.onclick = () => {
       const m = !video.muted;
       video.muted = m;
-      if (adsManager) adsManager.setVolume(m ? 0 : 1);
+      adVolume(adsManager);
       muteBtn.innerHTML = m ? MUTE_ICON_OFF : MUTE_ICON_ON;
     };
     // ---- full screen
@@ -1237,34 +1370,45 @@
         doc.head.appendChild(s);
       }
       bandPanels.forEach(p => {
-        const d = doc.createElement("div");
-        d.id = "n18-band-" + p.key;
-        d.className = "mc-band-gpt";
-        p.el.appendChild(d);
-        p.divId = d.id;
+        p.bufs = [];
+        for (let i = 0; i < (BAND_REFRESH_MS ? 2 : 1); i++) {   // refresh on: a second slot loads behind, so an empty refresh never blanks the band
+          const d = doc.createElement("div");
+          d.id = "n18-band-" + p.key + (i ? "-b" : "");
+          d.className = "mc-band-gpt" + (i ? " mc-back" : "");
+          p.el.appendChild(d);
+          p.bufs.push({ div: d, slot: null, displayed: false });
+        }
+        p.cur = 0;
+        p.divId = p.bufs[0].div.id;
       });
       googletag.cmd.push(() => {
         const pa = googletag.pubads();
         bandPanels.forEach(p => {
           if (!p.adUnit || !p.sizes.length) { warn("band panel '" + p.key + "' has no ad unit / size in the CMS"); return; }
-          const slot = googletag.defineSlot(p.adUnit, p.sizes.length === 1 ? p.sizes[0] : p.sizes, p.divId);
-          p.slot = slot;
-          if (!slot) { warn("could not define band slot " + p.adUnit); return; }
-          slot.addService(pa);
-          slot.setTargeting("format", p.set === "aston" ? "aston" : BAND_TYPE).setTargeting("band_mode", p.set === "aston" ? (ASTON_BELOW ? "below" : "strip") : LB_SINGLE ? "single" : "split")
-            .setTargeting("band_screen", LJ_FS_ONLY ? (p.set === "lj" ? "fullscreen" : "small") : "any").setTargeting("device", DEVICE).setTargeting("site", String(site.id || ""));
-          gptSlots.push(slot);
+          p.bufs.forEach(bf => {
+            const slot = googletag.defineSlot(p.adUnit, p.sizes.length === 1 ? p.sizes[0] : p.sizes, bf.div.id);
+            bf.slot = slot;
+            if (!slot) { warn("could not define band slot " + p.adUnit); return; }
+            slot.addService(pa);
+            slot.setTargeting("format", p.set === "aston" ? "aston" : BAND_TYPE).setTargeting("band_mode", p.set === "aston" ? (ASTON_BELOW ? "below" : "strip") : LB_SINGLE ? "single" : "split")
+              .setTargeting("band_screen", LJ_FS_ONLY ? (p.set === "lj" ? "fullscreen" : "small") : "any").setTargeting("device", DEVICE).setTargeting("site", String(site.id || ""));
+            gptSlots.push(slot);
+          });
+          p.slot = p.bufs[0].slot;
         });
         pa.addEventListener("slotRenderEnded", onGptRendered);
-        pa.addEventListener("slotRenderEnded", e => { const p = bandPanels.find(x => x.slot === e.slot); if (p && !e.isEmpty) fitCreative(p, e.size); });
+        pa.addEventListener("slotRenderEnded", e => {
+          if (e.isEmpty) return;
+          for (const p of bandPanels) { const bf = (p.bufs || []).find(x => x.slot === e.slot); if (bf) { fitCreative(p, e.size, bf.div); break; } }
+        });
         googletag.enableServices();
       });
     }
 
     // Scale each band creative onto its panel, whatever size it was made at (e.g. 360x50 into a 340 px wide Aston strip,
     // 670x376 behind the whole player). Single L / J: cover, pinned to the band corner. Others: fit, centred.
-    function fitCreative(p, reported) {
-      const box = p.el && p.el.querySelector(".mc-band-gpt");
+    function fitCreative(p, reported, box) {
+      box = box || (p.el && p.el.querySelector(".mc-band-gpt"));
       const real = sz(reported) && reported[0] > 10 && reported[1] > 10 ? sz(reported) : null;   // 1x1 = no real size reported
       const cs = real || p.design;
       if (!box || !cs) return;
@@ -1279,32 +1423,33 @@
         }
       };
       apply();
-      if (!p.ro && window.ResizeObserver) { p.ro = new ResizeObserver(apply); p.ro.observe(p.el); }
+      if (window.ResizeObserver) { if (box.__ro) box.__ro.disconnect(); box.__ro = new ResizeObserver(apply); box.__ro.observe(p.el); }
       log("band creative " + cs.join("x") + " fitted to the " + p.key + " panel (" + p.el.clientWidth + "x" + p.el.clientHeight + ")");
     }
 
     // asks GAM only for the slots of one set (the band being shown)
-    function requestBandAds(set, cb) {
-      const panels = bandPanels.filter(x => x.set === set && x.slot);
-      if (!panels.length) { log("band: GPT not available"); cb(0); return; }
-      const slots = panels.map(x => x.slot);
-      const p = { left: slots.length, filled: 0, done: false, cb, slots };
+    // back = true: load into the hidden second slot of each panel (refresh), so the creative on screen stays until a new one comes back
+    function requestBandAds(set, cb, back) {
+      const bufs = bandPanels.filter(x => x.set === set && x.bufs).map(x => x.bufs[back ? 1 - x.cur : x.cur]).filter(bf => bf && bf.slot);
+      if (!bufs.length) { log("band: GPT not available"); cb(0, []); return; }
+      const slots = bufs.map(bf => bf.slot);
+      const p = { left: slots.length, filled: 0, filledSlots: [], done: false, cb, slots };
       p.timer = setTimeout(() => finishGpt(p, "timeout"), 2500);
       gptPending = p;
       googletag.cmd.push(() => {
         const pa = googletag.pubads();
-        const fresh = panels.filter(x => !x.displayed);
-        fresh.forEach(x => { x.displayed = true; googletag.display(x.slot.getSlotElementId()); });
+        const fresh = bufs.filter(bf => !bf.displayed);
+        fresh.forEach(bf => { bf.displayed = true; googletag.display(bf.slot.getSlotElementId()); });
         const initialOff = pa.isInitialLoadDisabled && pa.isInitialLoadDisabled();
-        const again = panels.filter(x => fresh.indexOf(x) < 0).map(x => x.slot);
-        if (initialOff && fresh.length) pa.refresh(fresh.map(x => x.slot));
+        const again = bufs.filter(bf => fresh.indexOf(bf) < 0).map(bf => bf.slot);
+        if (initialOff && fresh.length) pa.refresh(fresh.map(bf => bf.slot));
         if (again.length) pa.refresh(again);
       });
     }
     function onGptRendered(e) {
       const p = gptPending;
       if (!p || p.done || p.slots.indexOf(e.slot) < 0) return;
-      if (!e.isEmpty) p.filled++;
+      if (!e.isEmpty) { p.filled++; p.filledSlots.push(e.slot); }
       if (--p.left <= 0) finishGpt(p, "rendered");
     }
     function finishGpt(p, why) {
@@ -1313,7 +1458,7 @@
       clearTimeout(p.timer);
       if (gptPending === p) gptPending = null;
       log("band GAM result: " + p.filled + " filled (" + why + ")");
-      p.cb(p.filled);
+      p.cb(p.filled, p.filledSlots);
     }
 
     function setBandVisual(on, instant) {
@@ -1357,6 +1502,29 @@
       });
     }
 
+    // always-on band: new creatives in the same slots while it stays on screen (counted only while content plays and the player is in view)
+    let bandRefreshing = false, bandRefreshes = 0;
+    function refreshBand() {
+      const set = bandSet;
+      bandRefreshing = true; bandOnMs = 0; bandRefreshes++;
+      const panels = bandPanels.filter(x => x.set === set && x.bufs && x.bufs.length === 2);
+      panels.forEach(x => { const bf = x.bufs[1 - x.cur]; try { bf.slot && bf.slot.setTargeting("n18_refresh", String(Math.min(bandRefreshes, 10))); } catch (e) {} });
+      log("band refresh " + bandRefreshes);
+      requestBandAds(set, (filled, filledSlots) => {
+        bandRefreshing = false;
+        let swapped = 0;
+        panels.forEach(x => {
+          const back = x.bufs[1 - x.cur];
+          if (filledSlots.indexOf(back.slot) < 0) return;   // nothing came back for this panel: its last creative stays on screen
+          x.bufs[x.cur].div.classList.add("mc-back");
+          back.div.classList.remove("mc-back");
+          x.cur = 1 - x.cur; x.slot = back.slot; x.divId = back.div.id;
+          swapped++;
+        });
+        log(swapped ? "band refresh: new creative in " + swapped + " panel(s)" : "band refresh: no fill - last creative stays");
+      }, true);
+    }
+
     // ================================================================ MIDROLL SCHEDULE
     let midrollEnabled = MIDROLL_WATERFALL.length > 0;
     let midClockMs = 0, midBreaks = 0;
@@ -1381,6 +1549,7 @@
           if (!bandVisualOn && bandSet && !bandSwitching) setBandVisual(true);
           bandOnMs += dt;
           if (!BAND_ALWAYS && bandOnMs >= BAND_DURATION_MS) hideBand();
+          else if (BAND_REFRESH_MS && BAND_USES_GAM && !bandSwitching && !bandRefreshing && bandVisualOn && bandOnMs >= BAND_REFRESH_MS) refreshBand();
         } else if (bandState === "idle" && !midrollPlaying && activeBandSet() && bandAttempts < (BAND_ALWAYS ? BAND_ALWAYS_TRIES : BAND_MAX_SHOWS)) {
           bandIdleMs += dt;
           if (bandIdleMs >= (bandAttempts === 0 ? BAND_FIRST_MS : BAND_ALWAYS ? BAND_RETRY_MS : BAND_REPEAT_MS)) startBandCycle();

@@ -3770,6 +3770,16 @@
  ],
  "changes": [
   {
+   "action": "player",
+   "by": "kashif-a-khan",
+   "site": "",
+   "siteName": "",
+   "rev": 4,
+   "note": "Video Title Change",
+   "fields": [],
+   "at": "2026-12-18T19:12:59+00:00"
+  },
+  {
    "action": "publish",
    "by": "kashif-a-khan",
    "site": "",
@@ -4289,6 +4299,15 @@
  ],
  "playerVersions": [
   {
+   "n": 4,
+   "at": "2026-12-18T19:12:59+00:00",
+   "by": "kashif-a-khan",
+   "note": "Video Title Change",
+   "size": 102513,
+   "hash": "1dbfaa0917033aeed1605acd561ed301ac10d7b7",
+   "tag": "player-v4"
+  },
+  {
    "n": 3,
    "at": "2026-12-15T12:54:53+00:00",
    "by": "kashif-a-khan",
@@ -4316,5 +4335,5 @@
    "tag": "player-v1"
   }
  ],
- "livePlayer": "player-v3"
+ "livePlayer": "player-v4"
 }
