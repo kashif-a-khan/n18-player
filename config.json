@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 13,
-  "updatedAt": "2026-12-18T08:47:37+00:00",
+  "rev": 14,
+  "updatedAt": "2026-12-18T19:15:20+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -262,5 +262,5 @@
       "custParams": "category=finance&section=markets&content=stocks&format=video&lang=en&plcmt=sticky"
     }
   ],
-  "player": "player-v3"
+  "player": "player-v4"
 }
