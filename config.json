@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 12,
-  "updatedAt": "2026-12-18T08:29:13+00:00",
+  "rev": 13,
+  "updatedAt": "2026-12-18T08:47:37+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -45,7 +45,7 @@
           "repeatEveryS": 60,
           "maxRepeats": null,
           "lband": {
-            "scale": 0.75,
+            "scale": 0.785,
             "mode": "single",
             "sideAdUnit": "/1039154/Inhouse_LBand_Side",
             "sideSize": [
