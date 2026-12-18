@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 10,
-  "updatedAt": "2026-12-16T07:00:15+00:00",
+  "rev": 11,
+  "updatedAt": "2026-12-18T08:28:32+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -46,7 +46,7 @@
           "maxRepeats": null,
           "lband": {
             "scale": 0.75,
-            "mode": "split",
+            "mode": "single",
             "sideAdUnit": "/1039154/Inhouse_LBand_Side",
             "sideSize": [
               128,
@@ -57,7 +57,7 @@
               384,
               72
             ],
-            "fullAdUnit": "",
+            "fullAdUnit": "/1039154/MC_ENG_Desktop/MC_ENG_Home/MC_ENG_Home/MC_ENG_HP_LBAND_1x1",
             "fullDesign": [
               670,
               376
@@ -160,7 +160,7 @@
           },
           "aston": {
             "heightPct": 20,
-            "adUnit": "",
+            "adUnit": "/1039154/MC_ENG_PWA/MC_ENG_PWA_Home/MC_ENG_PWA_Home/MC_ENG_PWA_HP_MKTLIV_STRIP_360x50",
             "size": [
               360,
               50
