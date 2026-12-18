@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 11,
-  "updatedAt": "2026-12-18T08:28:32+00:00",
+  "rev": 12,
+  "updatedAt": "2026-12-18T08:29:13+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -38,7 +38,7 @@
         "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
         "band": {
           "type": "lband",
-          "demoCreatives": true,
+          "demoCreatives": false,
           "alwaysOn": false,
           "startAfterS": 5,
           "durationS": 10,
@@ -130,7 +130,7 @@
         "thumbnail": "https://images.moneycontrol.com/images/2019/english/inters_logo.jpg",
         "band": {
           "type": "aston",
-          "demoCreatives": true,
+          "demoCreatives": false,
           "alwaysOn": true,
           "startAfterS": 5,
           "durationS": 15,
