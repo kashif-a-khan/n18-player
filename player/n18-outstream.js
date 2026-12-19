@@ -45,8 +45,8 @@
     return {
       enabled: true,
       position: { selectors: [], placement: "after", fallbackParagraph: 0 },   // legacy configs only; normally the embed slot decides
-      width: m ? 340 : 512,
-      height: m ? 190 : 288,
+      width: m ? 370 : 670,
+      height: m ? 208 : 377,
       sticky: { enabled: false, vertical: m ? "top" : "bottom", horizontal: m ? "center" : "right", offsetX: 12, offsetY: m ? 50 : 12, scale: m ? 1 : 0.5 },
       thumbnail: "",
       band: {
@@ -59,7 +59,7 @@
         repeatEveryS: 60,           // 0 = show once
         maxRepeats: null,           // null = unlimited, 0 = no repeats
         // L / J band: mode "split" = side + bottom creatives; "single" = one creative the size of the player, behind the shrunk video
-        lband: { scale: 0.75, mode: "split", sideAdUnit: "", sideSize: m ? [85, 190] : [128, 288], bottomAdUnit: "", bottomSize: m ? [255, 48] : [384, 72],
+        lband: { scale: 0.785, mode: "split", sideAdUnit: "", sideSize: m ? [80, 208] : [144, 377], bottomAdUnit: "", bottomSize: m ? [290, 45] : [526, 81],
                  // fullDesign: the creative's real size - requested from GAM and scaled onto the player;
                  // full1x1: also request 1x1, for creatives booked as 1x1 with "Allow creative size to differ"
                  fullAdUnit: "", fullDesign: [670, 376], full1x1: true,
@@ -153,8 +153,7 @@
     // ---- where and how big: set by the tech team in the embed code
     //   <div data-n18-player data-width="WIDTH" data-height="HEIGHT"></div>
     // optional: data-mobile-width / data-mobile-height (one template for both),
-    //           data-title="..." (the video's headline from the page; used in GA labels for content videos),
-    //           data-title-json="/newsapi/..." (a JSON feed that holds the headline next to this div: read once per page),
+    //           data-title="..." (the video's headline from the page: the title in GA labels, live and content),
     //           data-device="desktop|mobile" (pages that contain one slot per device)
     const SLOT = (() => {
       const all = Array.from(doc.querySelectorAll("[data-n18-player]"));
@@ -172,8 +171,8 @@
     const slotH = (isMobile && sizeAttr("data-mobile-height")) || sizeAttr("data-height");
     // size: from the CMS when it is set to control the size (overrides the embed code), otherwise from the embed code
     const cmsSize = C.sizeFrom === "cms" && Array.isArray(C.playerSize) && num(C.playerSize[0], 0) > 0 && num(C.playerSize[1], 0) > 0 ? C.playerSize : null;
-    const WIDTH = Math.max(200, cmsSize ? num(cmsSize[0], 0) : (slotW || num(C.width, isMobile ? 340 : 512)));
-    const HEIGHT = Math.max(112, cmsSize ? num(cmsSize[1], 0) : (slotH || num(C.height, isMobile ? 190 : 288)));
+    const WIDTH = Math.max(200, cmsSize ? num(cmsSize[0], 0) : (slotW || num(C.width, isMobile ? 370 : 670)));
+    const HEIGHT = Math.max(112, cmsSize ? num(cmsSize[1], 0) : (slotH || num(C.height, isMobile ? 208 : 377)));
     if (cmsSize) log("size from the CMS: " + WIDTH + "x" + HEIGHT + " (embed code numbers ignored)");
     const BTN_SIZE = isMobile ? 40 : 50;
     const BTN_LEFT_MARGIN = isMobile ? 5 : 0;
@@ -194,28 +193,6 @@
       adLoad: "Ad Load", adStart: "Ad Start", adSkip: "Ad Skip", adComplete: "Ad Complete", adError: "Ad Error" };
     const GA_WATCH = Math.max(0, Math.round(num(GA.watchEvery, 30)));   // video_watch every this many seconds of content play (0 = off)
     if (GA.events.adLoad === undefined) GA.events.adLoad = false;       // not in the standard event list
-    // ---- headline from a JSON feed (data-title-json): the "headline" that sits beside the custom_field holding this div
-    let feedTitle = "";
-    (function loadFeedTitle() {
-      const url = SLOT && String(SLOT.getAttribute("data-title-json") || "").trim();
-      if (!url || !window.fetch) return;
-      const want = String(SLOT.getAttribute("data-title-path") || "").trim();   // optional exact path, e.g. video_tv_widget.data.headline
-      fetch(url, { credentials: "same-origin" }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
-        let found = "", any = "";
-        if (want) found = want.split(".").reduce((o, k) => (o && typeof o === "object") ? o[k] : undefined, j);
-        const walk = o => {
-          if (found || !o || typeof o !== "object") return;
-          if (typeof o.headline === "string" && o.headline.trim()) {
-            if (!any) any = o.headline;
-            if (typeof o.custom_field === "string" && o.custom_field.indexOf("data-n18-player") >= 0) { found = o.headline; return; }
-          }
-          for (const k in o) walk(o[k]);
-        };
-        if (!found) walk(j);
-        feedTitle = String(found || (j && j.video_tv_widget && j.video_tv_widget.data && j.video_tv_widget.data.headline) || any || "").replace(/\s+/g, " ").trim();
-        log("title from feed:", feedTitle || "(none found)");
-      }).catch(e => warn("title feed not read (" + e + "): " + url));
-    })();
     const PLAYER_VERSION = String((window.N18_PLAYER_CONFIG && window.N18_PLAYER_CONFIG.player) || "");
     let gaReady = false, gaStarted = false, gaEnded = false, gaPaused = null, gaAdPause = false, gaLastT = null, gaWatched = 0, gaNext = GA_STEP;
     let gaReported = 0, gaExitSent = false, gaNextWatch = GA_WATCH;   // whole seconds already reported as watch_time; video_exit sent since the last play
@@ -246,7 +223,7 @@
     const BAND_REFRESH_MS = BAND_ALWAYS && num(B.refreshEveryS, 0) > 0 ? Math.max(30, num(B.refreshEveryS, 0)) * 1000 : 0;   // GAM: no faster than every 30 s
     const BAND_RETRY_MS = 30000, BAND_ALWAYS_TRIES = 3;   // always-on band with no fill: try again, a few times
     const LB = B.lband || {};
-    const LBAND_SCALE = Math.min(0.9, Math.max(0.5, num(LB.scale, 0.75)));
+    const LBAND_SCALE = Math.min(0.9, Math.max(0.5, num(LB.scale, 0.785)));
     const LB_MAIN_PCT = Math.round(LBAND_SCALE * 1000) / 10;
     const LB_BAND_PCT = Math.round((1 - LBAND_SCALE) * 1000) / 10;
     const LB_SINGLE = IS_LJ && LB.mode === "single";   // one L / J shaped creative instead of two
@@ -1035,39 +1012,17 @@
       }
       return (head + "|" + title + "|" + url + tail).slice(0, 100);
     }
-    // Live show names for analytics, in Indian time (UTC+5:30, no daylight saving), Monday to Friday.
-    // Fixed timings unless the CMS overrides them; a special event (Budget, election results) replaces them while it is on.
-    const SHOWS_FIXED = { openFrom: "09:00", openTo: "11:00", closeFrom: "15:30", closeTo: "17:00" };
-    const LS = isObj(site.liveShows) ? site.liveShows : {};
-    const SHOWS = LS.override === true ? Object.assign({}, SHOWS_FIXED, LS) : SHOWS_FIXED;
-    const LEV = isObj(site.liveEvent) ? site.liveEvent : {};
-    const hm = t => { const m = String(t || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : -1; };
-    const istNow = () => new Date(Date.now() + 330 * 60000);
-    function liveEventNow() {
-      const title = String(LEV.title || "").trim();
-      if (LEV.enabled !== true || !title) return "";
-      const m = String(LEV.until || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);   // end time, Indian time
-      if (m && Date.now() >= Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 330 * 60000) return "";
-      return title;
-    }
-    function liveShowNow() {
-      const ist = istNow(), day = ist.getUTCDay(), min = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-      if (day < 1 || day > 5) return "";
-      const inside = (a, b) => { const f = hm(a), t = hm(b); return f >= 0 && t > f && min >= f && min < t; };
-      if (inside(SHOWS.openFrom, SHOWS.openTo)) return "Opening Bell";
-      if (inside(SHOWS.closeFrom, SHOWS.closeTo)) return "Closing Bell";
-      return "";
-    }
+    // The title in GA labels comes only from the page: data-title on the player's div (an unfilled template placeholder is ignored).
+    // GA title: the live feed takes the page's data-title only; a content video takes its title from the CMS, else the page's data-title
     function videoTitle(live) {
-      if (live) return liveEventNow() || liveShowNow() || String(site.liveTitle || "").trim() || "Live TV";
-      const list = cleanList(site.contentVideos), titles = Array.isArray(site.videoTitles) ? site.videoTitles : [];
-      const pageTitle = SLOT ? String(SLOT.getAttribute("data-title") || "").replace(/\s+/g, " ").trim() : "";
-      if (pageTitle && !/\{\{|\{%|\$\{|^\{[\w.]+\}$/.test(pageTitle)) return pageTitle;   // skip an unfilled template placeholder   // the page's own headline for the video (embed code: data-title)
-      if (feedTitle) return feedTitle;   // the headline from the page's JSON feed (embed code: data-title-json)
-      const t = String(titles[list.indexOf(contentSrc)] || "").trim();
-      if (t) return t;
-      const og = doc.querySelector('meta[property="og:title"]');   // no title set: the article's own title
-      return String((og && og.content) || doc.title || "").trim();
+      const t = SLOT ? String(SLOT.getAttribute("data-title") || "").replace(/\s+/g, " ").trim() : "";
+      const pageTitle = t && !/\{\{|\{%|\$\{|^\{[\w.]+\}$/.test(t) ? t : "";   // an unfilled template placeholder doesn't count
+      if (!live) {
+        const list = cleanList(site.contentVideos), titles = Array.isArray(site.videoTitles) ? site.videoTitles : [];
+        const cms = String(titles[list.indexOf(contentSrc)] || "").trim();
+        if (cms) return cms;
+      }
+      return pageTitle || "No title";
     }
     // seconds watched since the last event that reported watch time (whole seconds; nothing counted twice)
     function takeWatch() { const w = Math.floor(gaWatched), d = Math.max(0, w - gaReported); gaReported = Math.max(gaReported, w); return d; }
