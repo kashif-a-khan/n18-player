@@ -39,6 +39,7 @@
      "type": "lband",
      "demoCreatives": false,
      "alwaysOn": false,
+     "refreshEveryS": 0,
      "startAfterS": 5,
      "durationS": 10,
      "repeatEveryS": 60,
@@ -136,6 +137,7 @@
      "type": "aston",
      "demoCreatives": false,
      "alwaysOn": true,
+     "refreshEveryS": 0,
      "startAfterS": 5,
      "durationS": 15,
      "repeatEveryS": 60,
@@ -245,9 +247,6 @@
     "cacheUrl": "https://prebid.adnxs.com/pbc/v1/cache",
     "granularity": "dense"
    },
-   "rev": 19,
-   "updatedAt": "2026-12-18T08:47:37+00:00",
-   "updatedBy": "kashif-a-khan",
    "analytics": {
     "enabled": true,
     "mode": "gtag",
@@ -257,20 +256,29 @@
     "labelMobile": "MC_Mweb_LiveTV",
     "progressStep": 5,
     "progressMax": 120,
+    "progressStep2": 0,
+    "progressMax2": 14400,
     "progressNaming": "param",
+    "watchEvery": 30,
     "events": {
      "play": true,
      "pause": true,
      "resume": true,
      "progress": true,
      "complete": true,
+     "watch": true,
      "adLoad": true,
      "adStart": true,
      "adSkip": true,
      "adComplete": true,
-     "adError": true
+     "adError": true,
+     "exit": true
     }
-   }
+   },
+   "videoTitles": [],
+   "rev": 20,
+   "updatedAt": "2026-12-19T14:41:52+00:00",
+   "updatedBy": "kashif-a-khan"
   }
  },
  "settings": {},
@@ -4042,6 +4050,16 @@
  ],
  "changes": [
   {
+   "action": "discard",
+   "by": "kashif-a-khan",
+   "site": "",
+   "siteName": "",
+   "rev": 14,
+   "note": "",
+   "fields": [],
+   "at": "2026-12-19T14:41:52+00:00"
+  },
+  {
    "action": "player",
    "by": "kashif-a-khan",
    "site": "",
@@ -4636,5 +4654,5 @@
    "tag": "player-v1"
   }
  ],
- "livePlayer": "player-v5"
+ "livePlayer": "player-v4"
 }
