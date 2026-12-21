@@ -4338,6 +4338,16 @@
  ],
  "changes": [
   {
+   "action": "player",
+   "by": "kashif-a-khan",
+   "site": "",
+   "siteName": "",
+   "rev": 7,
+   "note": "Rounded corner fix",
+   "fields": [],
+   "at": "2026-12-21T05:51:45+00:00"
+  },
+  {
    "action": "publish",
    "by": "kashif-a-khan",
    "site": "",
@@ -4937,6 +4947,15 @@
  ],
  "playerVersions": [
   {
+   "n": 7,
+   "at": "2026-12-21T05:51:45+00:00",
+   "by": "kashif-a-khan",
+   "note": "Rounded corner fix",
+   "size": 100149,
+   "hash": "a10e042d1d61e405a996c2dbc59ca3c736a3865f",
+   "tag": "player-v7"
+  },
+  {
    "n": 6,
    "at": "2026-12-21T05:39:24+00:00",
    "by": "kashif-a-khan",
@@ -4991,5 +5010,5 @@
    "tag": "player-v1"
   }
  ],
- "livePlayer": "player-v6"
+ "livePlayer": "player-v7"
 }

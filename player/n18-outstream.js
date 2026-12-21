@@ -346,7 +346,9 @@
       #mc-lb-full .mc-band-gpt { position: absolute; bottom: 0; ${SIDE}: 0; display: block; transform-origin: bottom ${SIDE}; }
       #mc-lb-full .mc-band-gpt iframe { display: block; }
       ${LB_SINGLE ? `#mc-band { z-index: 0; }` : ""}
-      #mc-outstream-player.mc-lband-on #mc-stage { transform: scale(${LBAND_SCALE}); }
+      /* the shrunk video overlaps the band by ~2 px on its band sides (--lbsx/--lbsy), so no hairline of the creative shows at the joins */
+      #mc-outstream-player.mc-lband-on #mc-stage { transform: scale(var(--lbsx, ${LBAND_SCALE}), var(--lbsy, ${LBAND_SCALE})); }
+      #mc-outstream-player.mc-lband-on #mc-video { border-radius: 0 !important; }   /* square corners against the band */
       #mc-outstream-player.mc-lband-on .mc-lb { transform: none; opacity: 1; pointer-events: auto; }
       #mc-outstream-player.mc-lband-on #mc-ctrls { bottom: calc(${LB_BAND_PCT}% + 10px); ${JBAND ? "" : `left: calc(${LB_BAND_PCT}% + 10px);`} }
       ${JBAND ? "" : `#mc-outstream-player.mc-lband-on #mc-close { left: calc(${LB_BAND_PCT}% + ${BTN_LEFT_MARGIN + 10}px) !important; }`}
@@ -1178,7 +1180,18 @@
         else if (canVideoFs && !adPlaying) video.webkitEnterFullscreen();
       } catch (e) { warn("full screen not available: " + e.message); }
     };
+    // L / J band: scale the video a little over the band edges (2 px at the player's current size)
+    const LB_BLEED_PX = 2;
+    function setLbScale() {
+      if (!IS_LJ) return;
+      const w = container.clientWidth || WIDTH, h = container.clientHeight || HEIGHT;
+      container.style.setProperty("--lbsx", Math.min(1, LBAND_SCALE + LB_BLEED_PX / w).toFixed(5));
+      container.style.setProperty("--lbsy", Math.min(1, LBAND_SCALE + LB_BLEED_PX / h).toFixed(5));
+    }
+    setLbScale();
+    window.addEventListener("resize", setLbScale);
     function onFsChange() {
+      setLbScale();
       const fs = isFs();
       container.classList.toggle("mc-fs", fs);
       fsBtn.innerHTML = fs ? ICON_FS_EXIT : ICON_FS;
