@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 14,
-  "updatedAt": "2026-12-18T19:15:20+00:00",
+  "rev": 15,
+  "updatedAt": "2026-12-21T05:39:52+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -40,6 +40,7 @@
           "type": "lband",
           "demoCreatives": false,
           "alwaysOn": false,
+          "refreshEveryS": 0,
           "startAfterS": 5,
           "durationS": 10,
           "repeatEveryS": 60,
@@ -132,6 +133,7 @@
           "type": "aston",
           "demoCreatives": false,
           "alwaysOn": true,
+          "refreshEveryS": 0,
           "startAfterS": 5,
           "durationS": 15,
           "repeatEveryS": 60,
@@ -245,22 +247,28 @@
         "labelMobile": "MC_Mweb_LiveTV",
         "progressStep": 5,
         "progressMax": 120,
+        "progressStep2": 0,
+        "progressMax2": 14400,
         "progressNaming": "param",
+        "watchEvery": 30,
         "events": {
           "play": true,
           "pause": true,
           "resume": true,
           "progress": true,
           "complete": true,
+          "watch": true,
           "adLoad": true,
           "adStart": true,
           "adSkip": true,
           "adComplete": true,
-          "adError": true
+          "adError": true,
+          "exit": true
         }
       },
+      "videoTitles": [],
       "custParams": "category=finance&section=markets&content=stocks&format=video&lang=en&plcmt=sticky"
     }
   ],
-  "player": "player-v4"
+  "player": "player-v6"
 }
