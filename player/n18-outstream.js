@@ -63,6 +63,7 @@
                  // fullDesign: the creative's real size - requested from GAM and scaled onto the player;
                  // full1x1: also request 1x1, for creatives booked as 1x1 with "Allow creative size to differ"
                  fullAdUnit: "", fullDesign: [670, 376], full1x1: true,
+                 fullDirectOnly: true,        // single creative: ignore programmatic fills (a normal display ad would sit behind the video)
                  fullscreenOnly: false,       // true: L / J band only while the player is full screen
                  astonWhenSmall: false },     // with fullscreenOnly: show the Aston band when the player is not full screen
         // size: the creative's real size (mWeb standard 360x50); it is scaled to the player's width
@@ -73,7 +74,7 @@
       midroll: { enabled: false, firstAfterS: 60, repeatEveryS: 120, maxRepeats: null, tags: [] },
       postroll: { tags: [] },                         // played when an on-demand video ends (live streams never end)
       prebid: { enabled: false, timeoutMs: 1000, pre: true, mid: true, post: false, minDuration: 5, maxDuration: 30, bids: [] },
-      controls: { fullscreen: true, pip: true }       // pip button shows only when sticky is off
+      controls: { fullscreen: true, pip: true, pipMode: "float" }   // pop-out button (only when sticky is off): "float" = the floating player, "browser" = picture-in-picture
     };
   }
 
@@ -204,6 +205,7 @@
     const PREROLL_WATERFALL = cleanList(C.preroll && C.preroll.tags).slice(0, 3);
     const POSTROLL_WATERFALL = C.postroll && C.postroll.enabled === false ? [] : cleanList(C.postroll && C.postroll.tags).slice(0, 3);   // off = no postroll
     const CTRL = C.controls || {};
+    const POP_FLOAT_CSS = CTRL.pipMode !== "browser" && !(C.sticky && C.sticky.enabled);   // pop-out = floating player: its button also works during ads
     const MID = C.midroll || {};
     const MIDROLL_WATERFALL = MID.enabled ? cleanList(MID.tags).slice(0, 3) : [];
     const MID_FIRST_MS = Math.max(1, num(MID.firstAfterS, 60)) * 1000;
@@ -393,7 +395,7 @@
       @keyframes mc-live-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,45,45,.6); } 70% { box-shadow: 0 0 0 6px rgba(255,45,45,0); } 100% { box-shadow: 0 0 0 0 rgba(255,45,45,0); } }
       @media (prefers-reduced-motion: reduce) { #mc-live i { animation: none; } }
       #mc-ctrls .mc-btn.mc-show { display: flex; }
-      #mc-outstream-player[data-ad-playing="true"] #mc-pip, #mc-outstream-player.mc-ended #mc-pip { display: none; }
+      ${POP_FLOAT_CSS ? "" : `#mc-outstream-player[data-ad-playing="true"] #mc-pip, #mc-outstream-player.mc-ended #mc-pip { display: none; }`}
       #mc-outstream-player.mc-fs { border-radius: 0; background: #000; }
       /* Paused: keep the play button showing (not during an ad) */
       #mc-outstream-player.mc-paused:not([data-ad-playing="true"]) #mc-playpause-overlay { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
@@ -512,6 +514,34 @@
       s.transformOrigin = ST_V + " " + (ST_H === "center" ? "center" : ST_H);
       s.transform = transform + "scale(" + ST_SCALE + ")";
       closeBtn.style.display = "flex";
+      placeBelowWrap();
+    }
+
+    // Aston band below the player: while the player floats, the strip floats with it, attached under the small player
+    const ASTON_STRIP_H = Math.round(HEIGHT * ASTON_PCT / 100);
+    function placeBelowWrap() {
+      if (!belowWrap) return;
+      const w = belowWrap.style, on = belowWrap.classList.contains("mc-on");
+      if (!isFloating) {
+        w.position = w.top = w.bottom = w.left = w.right = w.transform = w.transformOrigin = w.margin = w.zIndex = "";
+        placeholder.style.height = HEIGHT + "px";
+        container.style.transition = "";
+        return;
+      }
+      const sh = on ? ASTON_STRIP_H * ST_SCALE : 0;                       // the strip's height on screen
+      placeholder.style.height = (HEIGHT + (on ? ASTON_STRIP_H : 0)) + "px";   // the article keeps the space the strip had: nothing jumps
+      w.position = "fixed"; w.margin = "0"; w.zIndex = "88888"; w.top = w.bottom = w.left = w.right = "auto";
+      let tf = "";
+      if (ST_H === "center") { w.left = "50%"; tf = "translateX(-50%) "; } else w[ST_H] = ST_X + "px";
+      w.transform = tf + "scale(" + ST_SCALE + ")";
+      const cs = container.style;
+      cs.transition = "bottom " + BAND_TRANSITION_MS + "ms " + EASE + ", top " + BAND_TRANSITION_MS + "ms " + EASE;
+      if (ST_V === "bottom") {                                            // strip at the bottom edge, the player just above it
+        w.bottom = ST_Y + "px"; w.transformOrigin = "bottom " + (ST_H === "center" ? "center" : ST_H);
+        cs.bottom = (ST_Y + sh) + "px";
+      } else {                                                            // player at the top, the strip just under it
+        w.top = (ST_Y + HEIGHT * ST_SCALE) + "px"; w.transformOrigin = "top " + (ST_H === "center" ? "center" : ST_H);
+      }
     }
 
     function returnToInline() {
@@ -523,6 +553,7 @@
       s.position = "relative"; s.top = s.bottom = s.left = s.right = "auto"; s.transform = "none";
       s.margin = isMobile ? "15px auto 20px auto" : "15px auto";
       closeBtn.style.display = "none";
+      placeBelowWrap();
     }
 
     let scrollRaf = false;
@@ -645,8 +676,8 @@
     let liveWatch = null, liveProbing = false;
     function startLiveWatch() {
       if (liveWatch || !LIVE_MODE) return;
-      log("live feed down - checking it every " + Math.round(LIVE_PROBE_MS / 1000) + " s while a backup plays");
-      liveWatch = setInterval(probeLive, LIVE_PROBE_MS);
+      log("live feed down - checking it every " + Math.round(liveProbeMs / 1000) + " s while a backup plays");
+      liveWatch = setInterval(probeLive, liveProbeMs);
     }
     function stopLiveWatch() { if (liveWatch) { clearInterval(liveWatch); liveWatch = null; } }
     function probeLive() {
@@ -658,14 +689,50 @@
         .then(r => r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)))
         .then(txt => {
           if (!/#EXTM3U/.test(txt)) throw new Error("not a playlist");
+          if (!/#EXT-X-STREAM-INF/.test(txt)) return txt;   // already a media playlist
+          const line = txt.split(/\r?\n/).map(l => l.trim()).find((l, i, a) => l && l[0] !== "#" && /#EXT-X-STREAM-INF/.test(a[i - 1] || ""));
+          if (!line) throw new Error("no stream in the master playlist");
+          const u = new URL(line, LIVE_URL).href;
+          return fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "_n18=" + Date.now(), { mode: "cors", cache: "no-store", credentials: "omit" })
+            .then(r => r.ok ? r.text() : Promise.reject(new Error("media playlist HTTP " + r.status)));
+        })
+        .then(media => {
+          if (!/#EXTINF/.test(media)) throw new Error("no video segments yet");
+          if (/#EXT-X-ENDLIST/.test(media)) throw new Error("the stream has ended");
+          const pdt = (media.match(/#EXT-X-PROGRAM-DATE-TIME:([^\r\n]+)/g) || []).pop();   // newest segment's wall-clock time, if the packager writes it
+          if (pdt) { const age = Date.now() - Date.parse(pdt.split(":").slice(1).join(":")); if (age > 120000) throw new Error("segments are " + Math.round(age / 1000) + " s old"); }
           if (adPlaying || isPreroll || midrollPlaying || postrollPlaying || playerKilled) return;   // an ad started meanwhile: next check
           backToLiveFeed();
         })
         .catch(e => log("live feed still down (" + (e && e.message || e) + ")"))
         .then(() => { liveProbing = false; });
     }
+    // ---- blank live feed: the playlist answers but no picture comes (no segments yet, frozen, stalled).
+    // hls.js reports no error then, so watch the clock: no progress while it should be playing -> backup.
+    const LIVE_START_MS = 12000, LIVE_STALL_MS = 15000;
+    let liveLastT = -1, liveStuckMs = 0, liveStarted = false, liveBackAt = 0, liveProbeMs = LIVE_PROBE_MS;
+    const onLiveFeed = () => LIVE_MODE && contentIndex === 0 && contentSrc === LIVE_URL && contentFailures < CONTENT_VIDEOS.length;
+    setInterval(() => {
+      if (!onLiveFeed() || playerKilled || adPlaying || isPreroll || midrollPlaying || postrollPlaying || contentEnded) { liveStuckMs = 0; liveLastT = -1; return; }
+      const shouldPlay = !userPaused && !doc.hidden && (viewable || inPip());
+      const t = video.currentTime;
+      if (!shouldPlay) { liveStuckMs = 0; liveLastT = t; return; }
+      if (t !== liveLastT && !video.paused) { if (liveLastT >= 0) liveStarted = true; liveLastT = t; liveStuckMs = 0; return; }
+      liveLastT = t;
+      liveStuckMs += 1000;
+      const limit = liveStarted ? LIVE_STALL_MS : LIVE_START_MS;
+      if (liveStuckMs < limit) return;
+      liveStuckMs = 0; liveLastT = -1;
+      const why = liveStarted ? "no new video for " + limit / 1000 + " s" : "no picture within " + limit / 1000 + " s";
+      if (liveBackAt && Date.now() - liveBackAt < 90000) liveProbeMs = Math.min(liveProbeMs * 2, 300000);   // it came back and died again: check less often
+      liveStarted = false;
+      if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
+      onContentFailed("live feed is blank (" + why + ")");
+    }, 1000);
+
     function backToLiveFeed() {
       stopLiveWatch();
+      liveBackAt = Date.now(); liveStarted = false; liveLastT = -1; liveStuckMs = 0;
       log("live feed is back - switching from the backup");
       contentIndex = 0; contentSrc = LIVE_URL; contentFailures = 0;
       if (contentEnded) {          // the backup video had finished: leave the end screen
@@ -698,7 +765,8 @@
         if (!window.Hls || !window.Hls.isSupported()) { if (CAN_NATIVE_HLS) playNative(); else warn("this browser cannot play HLS"); return; }
         if (hlsInstance) hlsInstance.destroy();
         log("content via hls.js", contentSrc);
-        const hls = hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, maxMaxBufferLength: 60, startLevel: -1, abrEwmaDefaultEstimate: 500000, capLevelToPlayerSize: true });
+        const hls = hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, maxMaxBufferLength: 60, startLevel: -1, abrEwmaDefaultEstimate: 500000, capLevelToPlayerSize: true,
+          liveDurationInfinity: true });   // live feed: duration = Infinity, so picture-in-picture and media controls show no seek bar or timer
         let netRetries = 0, mediaRetries = 0;
         hls.on(Hls.Events.FRAG_LOADED, () => { netRetries = 0; mediaRetries = 0; });
         hls.on(Hls.Events.ERROR, (evt, data) => {
@@ -1207,7 +1275,15 @@
     // ---- picture-in-picture (only when the player doesn't float itself)
     const canPip = (doc.pictureInPictureEnabled && typeof video.requestPictureInPicture === "function") ||
                    (typeof video.webkitSupportsPresentationMode === "function" && video.webkitSupportsPresentationMode("picture-in-picture"));
-    const PIP_ON = CTRL.pip !== false && !STICKY && canPip;
+    const POP_FLOAT = CTRL.pipMode !== "browser";                     // pop-out button floats the player in the page (ads and bands stay)
+    const PIP_ON = CTRL.pip !== false && !STICKY && (POP_FLOAT || canPip);
+    let manualFloat = false;                                           // floating because the reader clicked the pop-out button
+    function setPopState(on) {
+      pipBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      pipBtn.setAttribute("aria-label", on ? "Put the player back" : "Pop out player");
+      pipBtn.title = on ? "Put the player back" : "Pop out player";
+    }
+    if (POP_FLOAT) setPopState(false);
     function inPip() {
       return doc.pictureInPictureElement === video || video.webkitPresentationMode === "picture-in-picture";
     }
@@ -1218,6 +1294,13 @@
       } catch (e) {}
     }
     pipBtn.onclick = () => {
+      if (POP_FLOAT) {                                                 // floating player: toggle
+        if (isFloating) { manualFloat = false; returnToInline(); }
+        else { manualFloat = true; floatPlayer(); }
+        setPopState(isFloating);
+        log("pop-out: " + (isFloating ? "floating" : "back in the article"));
+        return;
+      }
       if (adPlaying || contentEnded) return;
       try {
         if (inPip()) exitPip();
@@ -1225,13 +1308,23 @@
         else video.webkitSetPresentationMode("picture-in-picture");
       } catch (e) { warn("picture-in-picture not available: " + e.message); }
     };
+    // live feed: no seek buttons in picture-in-picture / the system media controls
+    function liveMediaSession() {
+      const ms = navigator.mediaSession;
+      if (!ms || !LIVE_MODE) return;
+      if (!(contentIndex === 0 && contentSrc === LIVE_URL)) return;
+      ["seekbackward", "seekforward", "seekto"].forEach(a => { try { ms.setActionHandler(a, null); } catch (e) {} });
+      try { ms.setPositionState(); } catch (e) {}   // clears any position: no timer
+    }
+    video.addEventListener("playing", liveMediaSession);
     const syncPip = () => { const on = inPip(); pipBtn.setAttribute("aria-pressed", on ? "true" : "false"); container.classList.toggle("mc-in-pip", on); };
-    video.addEventListener("enterpictureinpicture", syncPip);
+    video.addEventListener("enterpictureinpicture", () => { syncPip(); if (bandVisualOn) setBandVisual(false, true); log("picture-in-picture: band waits until the player is back"); });
     video.addEventListener("leavepictureinpicture", () => { syncPip(); if (!viewable && !isFloating && !adPlaying) video.pause(); });
     video.addEventListener("webkitpresentationmodechanged", syncPip);
     video.addEventListener("playing", () => { if (PIP_ON) pipBtn.classList.add("mc-show"); });
 
     closeBtn.onclick = () => {
+      if (manualFloat) { manualFloat = false; returnToInline(); setPopState(false); return; }   // popped out: × just puts it back, still playing
       userDismissedFloat = true;
       returnToInline();
       if (!adPlaying) { userPaused = true; video.pause(); }
@@ -1414,10 +1507,23 @@
         if (again.length) pa.refresh(again);
       });
     }
+    // single L / J creative: only GAM line items (L-shaped creatives booked for it) count; AdX / open-auction backfill has no line item
+    const DIRECT_ONLY = LB_SINGLE && LB.fullDirectOnly !== false;
+    const fullSlot = s => bandPanels.some(x => x.key === "full" && (x.bufs || []).some(bf => bf.slot === s));
+    function acceptFill(e) {
+      if (e.isEmpty) return false;
+      if (DIRECT_ONLY && fullSlot(e.slot) && (e.isBackfill || e.lineItemId == null)) {
+        log("band: programmatic fill on the single L/J creative ignored (it would sit behind the video)");
+        try { const d = doc.getElementById(e.slot.getSlotElementId()); if (d) d.style.visibility = "hidden"; } catch (x) {}
+        return false;
+      }
+      try { const d = doc.getElementById(e.slot.getSlotElementId()); if (d) d.style.visibility = ""; } catch (x) {}
+      return true;
+    }
     function onGptRendered(e) {
       const p = gptPending;
       if (!p || p.done || p.slots.indexOf(e.slot) < 0) return;
-      if (!e.isEmpty) { p.filled++; p.filledSlots.push(e.slot); }
+      if (acceptFill(e)) { p.filled++; p.filledSlots.push(e.slot); }
       if (--p.left <= 0) finishGpt(p, "rendered");
     }
     function finishGpt(p, why) {
@@ -1434,7 +1540,7 @@
       bandVisualOn = on;
       if (instant) { container.classList.add("mc-band-instant"); if (belowWrap) belowWrap.classList.add("mc-band-instant"); }
       if (bandSet === "lj") container.classList.toggle("mc-lband-on", on);
-      else if (bandSet === "aston" && belowWrap) { belowWrap.classList.toggle("mc-on", on); container.classList.toggle("mc-aston-below-on", on); belowWrap.setAttribute("aria-hidden", on ? "false" : "true"); }
+      else if (bandSet === "aston" && belowWrap) { belowWrap.classList.toggle("mc-on", on); container.classList.toggle("mc-aston-below-on", on); belowWrap.setAttribute("aria-hidden", on ? "false" : "true"); placeBelowWrap(); }
       else if (bandSet === "aston") container.classList.toggle("mc-aston-on", on);
       bandRoot.setAttribute("aria-hidden", on && bandSet === "lj" ? "false" : "true");
       if (instant) { void container.offsetWidth; container.classList.remove("mc-band-instant"); if (belowWrap) belowWrap.classList.remove("mc-band-instant"); }
@@ -1510,8 +1616,9 @@
       if (adPlaying) { setBandVisual(false, true); return; }
       if (!contentRunning()) return;
 
-      // band
-      if (bandPanels.length) {
+      // band: picture-in-picture can only show the video, so the band waits (hidden, timers paused) until the viewer is back
+      if (bandPanels.length && inPip()) { if (bandVisualOn) setBandVisual(false, true); }
+      else if (bandPanels.length) {
         if (bandState === "on") {
           syncBandSet();
           if (!bandVisualOn && bandSet && !bandSwitching) setBandVisual(true);
