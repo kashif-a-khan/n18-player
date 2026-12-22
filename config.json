@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 17,
-  "updatedAt": "2026-12-22T06:37:55+00:00",
+  "rev": 18,
+  "updatedAt": "2026-12-22T06:42:54+00:00",
   "sites": [
     {
       "id": "moneycontrol",
@@ -10,7 +10,7 @@
       "domains": [
         "moneycontrol.com"
       ],
-      "contentMode": "live",
+      "contentMode": "videos",
       "liveUrl": "https://livestream.moneycontrol.com/hls/live/20002895/mclives11122026/master.m3u8",
       "contentVideos": [
         "https://media-moneycontrol.akamaized.net/1234562/manifest.m3u8",
