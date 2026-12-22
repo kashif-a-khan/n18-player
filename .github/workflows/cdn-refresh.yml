@@ -1,0 +1,67 @@
+# Keeps jsDelivr in step with the repo after every CMS publish.
+# Add this file to the repo as .github/workflows/cdn-refresh.yml (once).
+#
+# On each push that changes config.json or the logins file, it asks jsDelivr to refresh,
+# then checks that jsDelivr really serves the new version ("rev" in config.json).
+# If jsDelivr throttles the refresh (too many in a short time), it waits until the
+# throttle ends and tries again - for up to an hour. A newer publish cancels an older run.
+name: CDN refresh
+
+on:
+  push:
+    branches: [main]
+    paths: [config.json, cms/logins.json]
+  workflow_dispatch: {}
+
+concurrency:
+  group: cdn-refresh
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refresh jsDelivr until it serves this version
+        shell: bash
+        run: |
+          set -u
+          REPO="${GITHUB_REPOSITORY}"
+          BRANCH="${GITHUB_REF_NAME}"
+          WANT=$(jq -r '.rev // empty' config.json)
+          FILES="config.json"
+          [ -f cms/logins.json ] && FILES="$FILES cms/logins.json"
+          echo "Want config rev ${WANT:-?} on jsDelivr for ${REPO}@${BRANCH}"
+
+          deadline=$(( $(date +%s) + 3600 ))
+          wait_s=20
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            throttle=0
+            for f in $FILES; do
+              out=$(curl -s "https://purge.jsdelivr.net/gh/${REPO}@${BRANCH}/${f}" || true)
+              echo "purge ${f}: ${out}"
+              t=$(echo "$out" | jq -r '[.paths[]?.throttlingReset // 0] | max // 0' 2>/dev/null || echo 0)
+              [ "${t:-0}" -gt "$throttle" ] && throttle=$t
+            done
+
+            sleep 15
+            got=$(curl -s "https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/config.json" | jq -r '.rev // empty' 2>/dev/null || true)
+            echo "jsDelivr serves rev ${got:-?}"
+            if [ -n "$WANT" ] && [ "$got" = "$WANT" ]; then
+              echo "jsDelivr is up to date."
+              exit 0
+            fi
+
+            if [ "${throttle:-0}" -gt 0 ]; then
+              wait_s=$(( throttle + 10 ))
+              echo "jsDelivr throttled the refresh - waiting ${wait_s} s"
+            else
+              wait_s=$(( wait_s < 300 ? wait_s * 2 : 300 ))
+              echo "Not updated yet - trying again in ${wait_s} s"
+            fi
+            sleep "$wait_s"
+          done
+          echo "::warning::jsDelivr still not serving rev ${WANT} after an hour"
+          exit 1
